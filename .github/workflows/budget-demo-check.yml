@@ -16,7 +16,7 @@ jobs:
       - name: Build the demo image
         run: |
           bash -n deployment/start-demo.sh
-          docker build --tag farzam-demo .
+          docker build --build-arg ERP_IMAGE=frappe/erpnext:v15.129.3@sha256:eb366a6ad9770aebf7bee7508077aafa3477f69358207aa7625afaf68bc08a45 --tag farzam-demo .
       - name: Boot and restart within the plan's resource limits
         run: |
           set -euo pipefail
