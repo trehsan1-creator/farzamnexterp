@@ -61,4 +61,6 @@ jobs:
           docker exec farzam test -f sites/farzam-erp-staging/.farzam-site-ready
       - name: Show synthetic logs on failure
         if: failure()
-        run: docker logs --tail 100 farzam 2>/dev/null || true
+        run: |
+          docker inspect --format 'status={{.State.Status}} exit={{.State.ExitCode}} error={{.State.Error}}' farzam || true
+          docker logs --tail 100 farzam || true
