@@ -6,6 +6,7 @@ on:
 
 permissions:
   contents: read
+  packages: write
 
 jobs:
   smoke:
@@ -44,6 +45,15 @@ jobs:
           wait_for_erp
           docker exec erp-demo test -f sites/farzam-erp-staging/.farzam-site-ready
           docker stats --no-stream erp-demo
+      - name: Publish the tested image
+        env:
+          REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "$REGISTRY_TOKEN" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          image="ghcr.io/trehsan1-creator/farzamnexterp-demo:${{ github.sha }}"
+          docker tag farzam-demo "$image"
+          docker push "$image"
+          docker logout ghcr.io
       - name: Show diagnostic evidence on failure
         if: failure()
         run: |
