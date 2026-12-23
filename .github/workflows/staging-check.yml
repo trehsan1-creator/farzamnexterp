@@ -51,11 +51,21 @@ jobs:
             test "$(docker inspect --format "{{.State.Running}}" farzam)" = true || exit 1
             sleep 3
           done'
-          jq -n --arg pwd "$admin_password" '{usr:"Administrator",pwd:$pwd}' |
-            curl --fail --silent -H 'Content-Type: application/json' --data-binary @- \
-              http://127.0.0.1:8080/api/method/login |
-            jq -e '.message == "Logged In"' >/dev/null
-          docker exec farzam bench --site farzam-erp-staging list-apps | grep -q erpnext
+          echo 'ERPNext HTTP health check passed'
+          login_code=$(curl --silent --show-error --cookie-jar cookies.txt --output login.json \
+            --write-out '%{http_code}' --data-urlencode usr=Administrator \
+            --data-urlencode "pwd=$admin_password" http://127.0.0.1:8080/api/method/login)
+          echo "Administrator login HTTP status: $login_code"
+          if [[ $login_code != 200 ]]; then
+            jq '{exception_type: .exc_type}' login.json
+            exit 1
+          fi
+          curl --fail --silent --show-error --cookie cookies.txt \
+            http://127.0.0.1:8080/api/method/frappe.auth.get_logged_user |
+            jq -e '.message == "Administrator"' >/dev/null
+          echo 'Administrator session verified'
+          apps=$(docker exec --user frappe farzam bench --site farzam-erp-staging list-apps)
+          grep -q erpnext <<< "$apps"
           docker restart farzam >/dev/null
           timeout 120 bash -c 'until curl --fail --silent http://127.0.0.1:8080/api/method/ping >/dev/null; do sleep 3; done'
           docker exec farzam test -f sites/farzam-erp-staging/.farzam-site-ready
