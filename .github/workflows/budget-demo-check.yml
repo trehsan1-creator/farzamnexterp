@@ -16,7 +16,7 @@ jobs:
       - name: Build the demo image
         run: |
           bash -n deployment/start-demo.sh
-          docker build --file Dockerfile.demo --tag farzam-demo .
+          docker build --tag farzam-demo .
       - name: Boot and restart within the plan's resource limits
         run: |
           set -euo pipefail
