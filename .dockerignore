@@ -1,0 +1,5 @@
+**
+!Dockerfile
+!deployment/
+!deployment/start.sh
+!deployment/configure.py

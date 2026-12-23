@@ -1,0 +1,64 @@
+name: ERPNext staging check
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Validate deployment configuration
+        run: |
+          bash -n deployment/start.sh
+          python -m py_compile deployment/configure.py
+          python -m json.tool liara.json >/dev/null
+      - name: Build deployment image
+        run: docker build --tag farzam-staging:check .
+      - name: Start synthetic services
+        shell: bash
+        run: |
+          set -euo pipefail
+          db_password=$(openssl rand -hex 24)
+          admin_password=$(openssl rand -hex 24)
+          echo "::add-mask::$db_password"
+          echo "::add-mask::$admin_password"
+          docker network create farzam-check
+          docker volume create farzam-check-sites
+          docker run -d --name db --network farzam-check \
+            -e MARIADB_ROOT_PASSWORD="$db_password" \
+            mariadb:10.6.8@sha256:e78a7000d93b2fabc0bfb6ff1504199f2f9bfb4a8b7350922c08dabf2b2bdbea \
+            --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+          redis_image=redis:8.0.2@sha256:b43d2dcbbdb1f9e1582e3a0f37e53bf79038522ccffb56a25858969d7a9b6c11
+          docker run -d --name cache --network farzam-check "$redis_image"
+          docker run -d --name queue --network farzam-check "$redis_image"
+          timeout 90 bash -c 'until docker exec db mariadb-admin ping --silent >/dev/null 2>&1; do sleep 2; done'
+          docker run -d --name farzam --network farzam-check \
+            -p 127.0.0.1:8080:8080 \
+            -v farzam-check-sites:/home/frappe/frappe-bench/sites \
+            -e DB_HOST=db -e DB_BOOTSTRAP_USER=root \
+            -e DB_BOOTSTRAP_PASSWORD="$db_password" -e ERP_ADMIN_PASSWORD="$admin_password" \
+            -e REDIS_CACHE_URL=redis://cache:6379 -e REDIS_QUEUE_URL=redis://queue:6379 \
+            farzam-staging:check
+          timeout 420 bash -c 'until curl --fail --silent http://127.0.0.1:8080/api/method/ping >/dev/null; do
+            test "$(docker inspect --format "{{.State.Running}}" farzam)" = true || exit 1
+            sleep 3
+          done'
+          jq -n --arg pwd "$admin_password" '{usr:"Administrator",pwd:$pwd}' |
+            curl --fail --silent -H 'Content-Type: application/json' --data-binary @- \
+              http://127.0.0.1:8080/api/method/login |
+            jq -e '.message == "Logged In"' >/dev/null
+          docker exec farzam bench --site farzam-erp-staging list-apps | grep -q erpnext
+          docker restart farzam >/dev/null
+          timeout 120 bash -c 'until curl --fail --silent http://127.0.0.1:8080/api/method/ping >/dev/null; do sleep 3; done'
+          docker exec farzam test -f sites/farzam-erp-staging/.farzam-site-ready
+      - name: Show synthetic logs on failure
+        if: failure()
+        run: docker logs --tail 100 farzam 2>/dev/null || true
