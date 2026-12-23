@@ -1,4 +1,4 @@
-FROM frappe/erpnext:v15.129.3@sha256:eb366a6ad9770aebf7bee7508077aafa3477f69358207aa7625afaf68bc08a45
+FROM docker-mirror.liara.ir/frappe/erpnext:v15.129.3@sha256:eb366a6ad9770aebf7bee7508077aafa3477f69358207aa7625afaf68bc08a45
 
 USER root
 RUN apt-get update \
