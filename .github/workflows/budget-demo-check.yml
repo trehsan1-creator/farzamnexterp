@@ -23,7 +23,7 @@ jobs:
           admin_password=$(openssl rand -hex 24)
           echo "::add-mask::$admin_password"
           docker volume create erp-demo-sites
-          docker run -d --name erp-demo --memory=2g --memory-swap=2g --cpus=1 \
+          docker run -d --name erp-demo --memory=1g --memory-swap=1g --cpus=1 \
             --pids-limit=2048 --shm-size=128m -p 127.0.0.1:8080:8080 \
             --mount source=erp-demo-sites,target=/home/frappe/frappe-bench/sites \
             -e ERP_ADMIN_PASSWORD="$admin_password" farzam-demo
