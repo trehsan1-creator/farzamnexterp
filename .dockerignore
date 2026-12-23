@@ -2,4 +2,5 @@
 !Dockerfile
 !deployment/
 !deployment/start.sh
+!deployment/nginx.sh
 !deployment/configure.py
