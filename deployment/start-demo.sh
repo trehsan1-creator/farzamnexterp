@@ -33,13 +33,13 @@ trap 'exit 0' TERM INT
 mariadbd --user=mysql --datadir="$state/db" --socket="$socket" \
     --bind-address=127.0.0.1 --port=3306 --skip-name-resolve \
     --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci \
-    --innodb-buffer-pool-size=128M --max-connections=30 --table-open-cache=256 &
+    --innodb-buffer-pool-size=64M --max-connections=15 --table-open-cache=128 &
 pids+=("$!")
 setpriv --reuid=redis --regid=redis --init-groups redis-server --bind 127.0.0.1 \
-    --port 6379 --dir "$state/cache" --save "" --maxmemory 64mb --maxmemory-policy allkeys-lru &
+    --port 6379 --dir "$state/cache" --save "" --maxmemory 24mb --maxmemory-policy allkeys-lru &
 pids+=("$!")
 setpriv --reuid=redis --regid=redis --init-groups redis-server --bind 127.0.0.1 \
-    --port 6380 --dir "$state/queue" --save "" --appendonly yes --maxmemory 64mb &
+    --port 6380 --dir "$state/queue" --save "" --appendonly yes --maxmemory 24mb &
 pids+=("$!")
 
 timeout 90 bash -c 'until mariadb --protocol=SOCKET --socket="$1" -e "SELECT 1" >/dev/null 2>&1; do sleep 2; done' bash "$socket"
@@ -58,7 +58,7 @@ fi
 pids+=("$!")
 unset DB_BOOTSTRAP_PASSWORD ERP_ADMIN_PASSWORD
 
-deadline=$((SECONDS + 200))
+deadline=$((SECONDS + 330))
 until [[ -f sites/farzam-erp-staging/.farzam-site-ready ]]; do
     kill -0 "${pids[-1]}" 2>/dev/null || exit 1
     if (( SECONDS >= deadline )); then
