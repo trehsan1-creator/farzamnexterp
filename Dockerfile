@@ -1,5 +1,6 @@
 ARG ERP_IMAGE=docker-mirror.liara.ir/frappe/erpnext:v15.129.3@sha256:eb366a6ad9770aebf7bee7508077aafa3477f69358207aa7625afaf68bc08a45
 FROM ${ERP_IMAGE}
+LABEL org.opencontainers.image.source="https://github.com/trehsan1-creator/farzamnexterp"
 
 USER root
 RUN apt-get update \
