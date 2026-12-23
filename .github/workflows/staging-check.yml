@@ -39,7 +39,9 @@ jobs:
           redis_image=redis:8.0.2@sha256:b43d2dcbbdb1f9e1582e3a0f37e53bf79038522ccffb56a25858969d7a9b6c11
           docker run -d --name cache --network farzam-check "$redis_image"
           docker run -d --name queue --network farzam-check "$redis_image"
-          timeout 90 bash -c 'until docker exec db mariadb-admin ping --silent >/dev/null 2>&1; do sleep 2; done'
+          export MYSQL_PWD="$db_password"
+          timeout 90 bash -c 'until docker exec -e MYSQL_PWD db mariadb --protocol=TCP --host=127.0.0.1 --user=root --execute="SELECT 1" >/dev/null 2>&1; do sleep 2; done'
+          unset MYSQL_PWD
           docker run -d --name farzam --network farzam-check \
             -p 127.0.0.1:8080:8080 \
             -v farzam-check-sites:/home/frappe/frappe-bench/sites \
