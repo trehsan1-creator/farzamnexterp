@@ -32,6 +32,9 @@ export FRAPPE_SITE_NAME_HEADER=farzam-erp-staging
 export BACKEND=127.0.0.1:8000 SOCKETIO=127.0.0.1:9000 NGINX_LISTEN_PORT=8080
 export TRUST_UPSTREAM_FORWARDED_PROTO=on UPSTREAM_REAL_IP_RECURSIVE=off
 export GUNICORN_WORKERS=2 GUNICORN_THREADS=2
+if [[ ${FARZAM_LOW_MEMORY:-0} == 1 ]]; then
+    export GUNICORN_WORKERS=1
+fi
 
 env/bin/python /opt/farzam/configure.py
 unset DB_BOOTSTRAP_USER DB_BOOTSTRAP_PASSWORD ERP_ADMIN_PASSWORD
@@ -63,8 +66,12 @@ trap 'stop_children; exit 0' TERM INT
 
 start.sh & pids+=("$!")
 node apps/frappe/socketio.js & pids+=("$!")
-bench worker --queue short,default & pids+=("$!")
-bench worker --queue long & pids+=("$!")
+if [[ ${FARZAM_LOW_MEMORY:-0} == 1 ]]; then
+    bench worker --queue short,default,long & pids+=("$!")
+else
+    bench worker --queue short,default & pids+=("$!")
+    bench worker --queue long & pids+=("$!")
+fi
 bench schedule & pids+=("$!")
 nginx-entrypoint.sh & pids+=("$!")
 

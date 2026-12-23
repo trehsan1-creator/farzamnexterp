@@ -1,6 +1,8 @@
 **
 !Dockerfile
+!Dockerfile.demo
 !deployment/
 !deployment/start.sh
 !deployment/nginx.sh
+!deployment/start-demo.sh
 !deployment/configure.py
