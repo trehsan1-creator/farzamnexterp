@@ -5,9 +5,10 @@ umask 077
 cd /home/frappe/frappe-bench
 
 if [[ $(id -u) == 0 ]]; then
-    chown frappe:frappe sites
+    frappe_group=$(id -g frappe)
+    chown "frappe:$frappe_group" sites
     chmod 0755 sites
-    exec setpriv --reuid=frappe --regid=frappe --init-groups "$0" "$@"
+    exec setpriv --reuid=frappe --regid="$frappe_group" --init-groups "$0" "$@"
 fi
 
 if [[ ${1:-} != serve ]]; then
