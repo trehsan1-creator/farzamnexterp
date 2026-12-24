@@ -45,7 +45,7 @@
 
 | مورد | مسیر در `Atiwebsite2` | دلیل عدم کپی | وضعیت |
 |---|---|---|---|
-| **فونت تجاری Peyda** (7 فایل) | `public/fonts/Peyda-*.woff(2)` | استخراج محلی به `frontend/public/brand/fonts/` با تأیید مجوز مالک محصول؛ **به‌دلیل عمومی (`PUBLIC`) بودن مخزن `farzamnexterp`، فایل‌های باینری فونت در `.gitignore` محلی قرار گرفته‌اند** تا در GitHub عمومی منتشر نشوند | **مجاز برای استفاده محلی/ERP · مستثنی از GitHub عمومی** |
+| **فونت تجاری Peyda** (۷ فایل) | `public/fonts/Peyda-*.woff(2)` | `frontend/public/brand/fonts/`، ثبت طبق دستور مالک | مجوز استفاده در ERP طبق اعلام مالک |
 | **لوگوی ۱۷ مشتری/شریک** | `public/assets/partners/*` | علائم تجاری اشخاص ثالث | **مستثنی — خارج از هویت برند ERP** |
 | **تصاویر تبلیغاتی/سخت‌افزار/بک‌گراند** | `public/assets/aistudio/*` (سایر فایل‌ها) | مناسب وب‌سایت تبلیغاتی، غیرضروری برای حجم و سرعت پنل ERP | **مستثنی** |
 | **کامپوننت‌های React** (`BrandLogo.tsx`, `BrandWedgeIcon.tsx`, `FarzamGlass3DLogo.tsx`, `ui.tsx`) | `src/` | پروژه منتخب Vue 3 + Nuxt UI v4 است؛ هیچ کد React وارد پروژه نمی‌شود | **صرفاً مرجع طراحی و الگو** |
@@ -78,7 +78,7 @@
 
 استخراج‌شده از `DESIGN.md` و `src/index.css`:
 
-- **فونت برند:** `Peyda` *(مجوز استفاده در Farzam Next ERP توسط مالک محصول تأیید شده است؛ Self-hosted محلی در `public/brand/fonts/` با `font-display: swap` و مستثنی از انتشار در ریپوی عمومی GitHub)* · fallback فعلی در `main.css`: `system-ui, -apple-system, sans-serif`
+- **فونت برند:** `Peyda` *(مجوز استفاده در Farzam Next ERP توسط مالک محصول تأیید شده است؛ Self-hosted محلی در `public/brand/fonts/` با `font-display: swap` و ثبت با دستور مالک)* · fallback فعلی در `main.css`: `system-ui, -apple-system, sans-serif`
 - **وضعیت نهایی‌سازی تایپوگرافی:** اندازه‌ها، وزن‌های کاربردی و فاصله خطوط نهایی هنوز توسط مالک محصول تعیین نشده‌اند.
 - **اصول طراحی مرجع:** [DESIGN_SYSTEM.md](../../../docs/DESIGN_SYSTEM.md)
 - **وزن‌های موجود در فایل‌های `Peyda` سایت:** `200`, `300` (woff)، `400`, `500`, `600`, `700`, `800 900` (woff2)

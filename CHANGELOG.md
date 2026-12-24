@@ -8,6 +8,9 @@
 
 **دامنه:** رابط `frontend/`، مستندات `docs/`، کنترل‌های `scripts/` و راهنمای پروژه. پیکربندی محلی و حذف زیرساخت پیشین در Commit مستقل ثبت شده‌اند.
 
+### Owner-approved publication update
+- Local Peyda font files are included by owner instruction and the login glass surface is refined for both themes.
+
 ### Fluid Luxury v1
 - تم مشترک، ورود، پوسته، Playground، تقویم شمسی و رفتار موبایل با رگرسیون‌های مرتبط تثبیت شدند.
 - نقشه اجرایی محلی و محدوده کسب‌وکار در `docs/ROADMAP.md` ثبت شده‌اند.

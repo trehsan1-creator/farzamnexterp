@@ -6,12 +6,6 @@ components.d.ts
 test-artifacts/
 .DS_Store
 
-# Commercial FontIran Peyda files: allowed for local ERP use by owner,
-# excluded from Git because farzamnexterp is currently a PUBLIC repository.
-# Inject via private storage/deploy or keep only after making repo private.
-public/brand/fonts/*.woff
-public/brand/fonts/*.woff2
-
 # Pending confirmation of source and publication rights
 public/brand/3d/farzam-3d-glass-logo.webp
 public/brand/3d/farzam-3d-logo.webp

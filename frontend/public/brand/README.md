@@ -13,7 +13,7 @@ Source (Read-Only): `https://github.com/trehsan1-creator/Atiwebsite2` (`main`)
 
 ## Excluded on Purpose
 
-- `public/fonts/Peyda-*` — Commercial FontIran typeface. **Not copied** until ERP licensing is verified.
+- `public/brand/fonts/Peyda-*` — Commercial FontIran typeface included by owner instruction.
 - `public/assets/partners/` — Third-party client/partner trademarks.
 - React components (`*.tsx`) — Not imported into Vue.
 

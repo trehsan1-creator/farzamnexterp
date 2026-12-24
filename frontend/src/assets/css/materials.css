@@ -45,17 +45,25 @@
 .fz-card.fz-entry-card {
   border-color: var(--fz-edge);
   border-radius: var(--radius-fz-sheet);
-  background-image: linear-gradient(135deg, color-mix(in srgb, white 24%, transparent), transparent 55%);
-  box-shadow: inset 0 1px color-mix(in srgb, white 55%, transparent), var(--fz-raised-shadow);
+  background-image: linear-gradient(135deg, color-mix(in srgb, white 16%, transparent), transparent 58%);
+  box-shadow: inset 0 1px color-mix(in srgb, white 50%, transparent), var(--fz-raised-shadow);
 }
 
-.fz-entry-input { border-radius: var(--radius-fz-menu); }
+.fz-entry-input {
+  border-radius: var(--radius-fz-menu);
+  background-color: color-mix(in srgb, var(--ui-bg-elevated) 62%, transparent);
+  box-shadow: inset 0 1px var(--fz-edge), 0 1px 3px color-mix(in srgb, var(--color-petrol-950) 12%, transparent);
+}
+
+.dark .fz-entry-input {
+  background-color: color-mix(in srgb, var(--color-petrol-600) 30%, var(--ui-bg));
+}
 
 .fz-entry-action {
   border-radius: var(--radius-fz-menu);
   background-image: linear-gradient(112deg,
-    color-mix(in srgb, var(--fz-accent) 68%, var(--fz-flare)),
-    var(--color-farzam-accent-deep) 46%,
+    color-mix(in srgb, var(--fz-accent) 76%, var(--fz-flare)),
+    var(--color-farzam-accent-deep) 70%,
     color-mix(in srgb, var(--color-farzam-accent-deep) 94%, var(--color-petrol-950)));
   box-shadow: inset 0 1px var(--fz-edge), 0 6px 14px color-mix(in srgb, var(--fz-accent) 24%, transparent);
 }
@@ -97,8 +105,8 @@
     }
 
     .fz-frost.fz-entry-card {
-      --fz-frost-fill: color-mix(in srgb, var(--ui-bg) 68%, transparent);
-      backdrop-filter: blur(18px) saturate(125%);
+      --fz-frost-fill: color-mix(in srgb, var(--ui-bg) 72%, transparent);
+      backdrop-filter: blur(20px) saturate(115%);
     }
   }
 }

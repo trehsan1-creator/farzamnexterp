@@ -12,7 +12,7 @@
 
 - `Node.js` (تست‌شده با `v24.12.0`) و `npm` (`11.6.2`)
 - سرویس محلی ERPNext v15 روی `http://127.0.0.1:8080` (`X-Frappe-Site-Name: farzam.localhost`)
-- فونت محلی `Peyda` در `public/brand/fonts/` (به‌دلیل عمومی بودن مخزن `farzamnexterp` در `.gitignore` مستثنی شده است)
+- فونت محلی `Peyda` در `public/brand/fonts/` (در مخزن با دستور مالک قرار می‌گیرد)
 
 ## Commands
 
