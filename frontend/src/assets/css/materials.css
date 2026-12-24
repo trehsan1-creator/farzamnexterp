@@ -1,0 +1,233 @@
+/* Geometry and treatments only. Theme values live in main.css. */
+.fz-workspace {
+  background-color: var(--fz-canvas);
+  background-image:
+    radial-gradient(ellipse at 2% 5%, var(--fz-light), transparent 48%),
+    radial-gradient(ellipse at 85% 40%, var(--fz-atmosphere), transparent 66%);
+  background-size: 100% min(65rem, 160vh);
+  background-repeat: no-repeat;
+}
+
+.fz-luxury {
+  position: relative;
+  isolation: isolate;
+}
+
+.fz-ambient-curve {
+  position: absolute;
+  z-index: -1;
+  inset-block-start: 0;
+  inset-inline-end: 0;
+  inline-size: min(78%, 64rem);
+  block-size: clamp(17rem, 52vw, 42rem);
+  opacity: .20;
+  pointer-events: none;
+  transform: scaleY(-1);
+  mask-image: radial-gradient(ellipse at 13% 60%, black 2%, transparent 72%);
+}
+
+.dark .fz-ambient-curve { opacity: .34; }
+
+.fz-entry-curve {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  z-index: -1;
+  pointer-events: none;
+}
+
+.fz-entry-mobile-wave, .fz-entry-desktop-left-glow { display: none; }
+.dark .fz-entry-desktop-left-glow { display: inline; }
+.light .fz-entry-mobile-glow { opacity: .43; }
+.light .fz-entry-mobile-petrol, .dark .fz-entry-mobile-warm-fold { opacity: .13; }
+
+.fz-card.fz-entry-card {
+  border-color: var(--fz-edge);
+  border-radius: var(--radius-fz-sheet);
+  background-image: linear-gradient(135deg, color-mix(in srgb, white 24%, transparent), transparent 55%);
+  box-shadow: inset 0 1px color-mix(in srgb, white 55%, transparent), var(--fz-raised-shadow);
+}
+
+.fz-entry-input { border-radius: var(--radius-fz-menu); }
+
+.fz-entry-action {
+  border-radius: var(--radius-fz-menu);
+  background-image: linear-gradient(112deg,
+    color-mix(in srgb, var(--fz-accent) 68%, var(--fz-flare)),
+    var(--color-farzam-accent-deep) 46%,
+    color-mix(in srgb, var(--color-farzam-accent-deep) 94%, var(--color-petrol-950)));
+  box-shadow: inset 0 1px var(--fz-edge), 0 6px 14px color-mix(in srgb, var(--fz-accent) 24%, transparent);
+}
+
+.fz-entry-theme button { border-radius: 9999px; }
+.fz-entry-theme button[aria-pressed="true"] {
+  background-color: var(--ui-bg-elevated);
+  color: var(--color-farzam-accent-deep);
+  box-shadow: var(--fz-shadow-card);
+}
+.dark .fz-entry-theme button[aria-pressed="true"] {
+  background-color: var(--ui-bg-muted);
+  color: var(--ui-text-highlighted);
+}
+
+@media (width < 40rem) {
+  .fz-entry-desktop-wave { display: none; }
+  .fz-entry-mobile-wave { display: inline; }
+}
+
+@media (prefers-reduced-transparency: reduce), (forced-colors: active) {
+  .fz-card.fz-entry-card {
+    background-color: var(--ui-bg);
+    backdrop-filter: none;
+  }
+}
+
+.fz-petrol {
+  background-color: var(--fz-nav-bg);
+  background-image: var(--fz-petrol-light);
+  color: var(--fz-nav-text);
+}
+
+@supports (backdrop-filter: blur(1px)) {
+  @media (prefers-reduced-transparency: no-preference) and (forced-colors: none) {
+    .fz-frost {
+      --fz-frost-fill: color-mix(in srgb, var(--ui-bg-elevated) 90%, transparent);
+      backdrop-filter: blur(.5rem);
+    }
+
+    .fz-frost.fz-entry-card {
+      --fz-frost-fill: color-mix(in srgb, var(--ui-bg) 68%, transparent);
+      backdrop-filter: blur(18px) saturate(125%);
+    }
+  }
+}
+
+.fz-rail { width: 15.5rem; }
+
+.fz-lab-link {
+  display: flex;
+  align-items: center;
+  gap: .375rem;
+  padding: .375rem .625rem;
+  border: 1px solid var(--fz-nav-border);
+  border-radius: var(--radius-fz-control);
+  background: var(--fz-nav-hover);
+  color: var(--fz-nav-text-active);
+  font-size: .8125rem;
+  cursor: pointer;
+}
+
+.fz-lab-link:hover, .fz-lab-link[aria-pressed=true] { background-color: var(--fz-nav-active); }
+
+.fz-heading { position: relative; padding-inline-start: 1rem; }
+@media (min-width: 87rem) and (min-height: 62rem) {
+  .fz-luxury main { padding-inline: 2rem; padding-top: 1.25rem; }
+  .fz-luxury .fz-heading { margin-block: 1.5rem; }
+  .fz-luxury .fz-panel > .fz-panel-title { min-height: 3.5rem; }
+  .fz-luxury .fz-calendar .fz-inner { padding: 1.25rem; }
+  .fz-luxury .fz-calendar { --fz-calendar-day-height: 2.375rem; }
+  .fz-luxury .fz-table td { height: 3.125rem; }
+  .fz-luxury .fz-specimens { padding-block: 1rem; }
+  .fz-luxury .fz-shelf > div:first-child, .fz-luxury .fz-shelf > div:last-child { padding-block: 1.25rem; }
+}
+.fz-heading :is(h1,h2) {
+  position: relative;
+}
+.fz-heading :is(h1,h2)::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: -1rem;
+  inset-block: 12%;
+  width: .25rem;
+  border-radius: var(--radius-fz-control);
+  background: var(--fz-accent);
+}
+.fz-panel {
+  border-radius: var(--radius-fz-panel);
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.fz-panel-title {
+  display: flex;
+  gap: .625rem;
+  align-items: center;
+  font-size: 1.0625rem;
+  font-weight: 700;
+}
+.fz-panel-title > .iconify { font-size: 1.4rem; }
+.fz-panel > .fz-panel-title { min-height: 3rem; padding-inline: 1rem; }
+.fz-inner { flex: 1; }
+.fz-data-grid { display: grid; gap: 1rem; }
+@media (min-width: 80rem) {
+  .fz-data-grid { grid-template-columns: minmax(0, 2.04fr) minmax(20rem, 1fr); }
+}
+.fz-page {
+  display: grid;
+  place-items: center;
+  min-inline-size: 2rem;
+  padding-inline: .5rem;
+  border-radius: var(--radius-fz-control);
+  background-color: var(--ui-bg-accented);
+  color: var(--ui-text-highlighted);
+}
+.fz-segments [data-slot=trigger] { min-width: 4rem; }
+.fz-table th { height: 2.75rem; }
+.fz-table td { height: 3rem; font-size: .9375rem; }
+.fz-table :is(th,td) { white-space: nowrap; }
+.fz-calendar-trigger {
+  width: 100%;
+  margin-block: 0;
+  padding-inline: .25rem;
+  font-weight: 600;
+}
+.fz-calendar-trigger:has(> .fz-calendar-day) {
+  width: var(--fz-calendar-day-width, 2.125rem);
+  height: var(--fz-calendar-day-height, 2.125rem);
+  font-size: 1rem;
+}
+.fz-calendar-trigger[data-selected] { background: var(--color-farzam-accent-deep); color: white; }
+.fz-date-summary { border: 1px solid var(--ui-border); border-radius: var(--radius-fz-menu); }
+.fz-date-summary > div { padding: .25rem .75rem; }
+.fz-date-summary > div + div { border-top: 1px solid var(--ui-border); }
+.fz-date-summary span:first-child { display: flex; align-items: center; color: var(--ui-text-highlighted); }
+.fz-shelf .fz-segments { width: min(60%, 42rem); }
+.fz-specimens {
+  display: grid;
+  grid-template-columns: 1.15fr 1fr 1fr .75fr;
+  align-items: center;
+  justify-items: center;
+  padding: .625rem 0;
+  border-block: 1px solid var(--ui-border);
+  box-shadow: inset 0 1px var(--fz-edge);
+}
+.fz-specimens > * { min-width: 0; padding-inline: 1rem; }
+.fz-specimens > * + * { border-inline-start: 1px solid var(--ui-border); }
+.fz-specimens [data-slot=root] { width: 100%; }
+.fz-calendar [data-slot=headCell] { font-size: 1rem; font-weight: 700; color: var(--ui-text-highlighted); }
+.fz-calendar [data-slot=header] button { font-size: 1.125rem; }
+.fz-calendar-trigger[data-outside-view] { color: var(--ui-text-muted); opacity: 1; }
+.fz-inner footer button:has(> svg:only-child) { padding-inline: .5rem; }
+.fz-shelf > div:first-child { padding-block: .75rem; }
+.fz-shelf .fz-segments [data-slot=trigger] { min-height: 2.25rem; }
+.fz-panel-title { line-height: 1.5; }
+.fz-rail nav { padding-top: 1.25rem; }
+.fz-heading { margin-block: 1rem; }
+@media (max-width: 79.99rem) {
+  .fz-specimens { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+  .fz-calendar .fz-inner { width: min(100%, 28rem); margin-inline: auto; }
+  .fz-shelf .fz-segments { width: 100%; }
+}
+@media (max-width: 47.99rem) {
+  .fz-specimens { grid-template-columns: minmax(0, 1fr); }
+  .fz-specimens > * + * { border: none; }
+  .fz-data-grid .fz-segments { margin-inline-start: 0; }
+  .fz-data-grid .fz-segments [data-slot=trigger] { min-width: var(--fz-target); padding-inline: .375rem; }
+  .fz-data-grid .fz-inner > div:first-child { justify-content: space-between; }
+  .fz-inner footer button:has(> svg:only-child) { width: var(--fz-target); }
+  .fz-calendar { --fz-calendar-day-width: 100%; --fz-calendar-day-height: var(--fz-target); }
+  .fz-segments [data-slot=trigger] { min-height: var(--fz-target); }
+  .fz-calendar .fz-inner { padding: .5rem; }
+  .fz-panel-title { font-size: .9375rem; }
+}

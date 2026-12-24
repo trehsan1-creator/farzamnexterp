@@ -1,11 +1,46 @@
-﻿# Farzam Next ERP - Changelog
+# Farzam Next ERP - Changelog
 
-## 01.00.00
-- Initial local release
-- ERPNext 15.129.3
-- Frappe 15.132.1
+> نسخه `01.01.00-foundation.1` مبنای محلی Foundation است. نسخه قبلی `01.00.00` بود.
+
+---
+
+## [01.01.00-foundation.1] — Local UI Foundation (2026-12-23)
+
+**دامنه:** رابط `frontend/`، مستندات `docs/`، کنترل‌های `scripts/` و راهنمای پروژه. پیکربندی محلی و حذف زیرساخت پیشین در Commit مستقل ثبت شده‌اند.
+
+### Fluid Luxury v1
+- تم مشترک، ورود، پوسته، Playground، تقویم شمسی و رفتار موبایل با رگرسیون‌های مرتبط تثبیت شدند.
+- نقشه اجرایی محلی و محدوده کسب‌وکار در `docs/ROADMAP.md` ثبت شده‌اند.
+
+### Added
+- **پوسته اصلی محافظت‌شده (`FarzamAppShell`):** سایدبار سرمه‌ای Petrol جمع‌شونده (`248px ↔ 68px` در RTL)، هدر مینیمال، کشوی موبایل (`UDrawer` با تم Petrol Navy در Light/Dark)، جستجوی سریع `Ctrl+K` (`UCommandPalette`)، منوی کاربری واقعی (`FarzamUserMenu` با ۴ حالت `bar` / `nav` / `nav-icon` / `icon`) و رجیستری ماژولار ناوبری (`src/config/navigation.ts` با سیاست `deny-by-default` و ۱۳ ماژول مصوب صرفاً در blueprint).
+- **کامپوننت مشترک `FarzamTechId` (`src/components/farzam/FarzamTechId.vue`):** نمایش استاندارد شناسه‌های فنی LTR (`IMEI`، `ICCID`، `Serial No`) بدون وارونگی دونقطه، با `dir="ltr"`، `tabular-nums`، `text-right`، `select-all` و دکمه کپی (حالت‌های باکسی و `inline`).
+- **استقلال کامل آیکون‌ها از اینترنت:** نصب محلی `@iconify-json/lucide` (`1.2.169` — `devDependencies`) و پیکربندی `icon.clientBundle` (`scan: true` + `icons: ['i-lucide-type']`) در `vite.config.ts`؛ تأیید صفر درخواست خارجی (`externalRequests: []`) در Playwright.
+- **اسکریپت تست قابل تکرار:** `frontend/scripts/verify-foundation.mjs` (`npm run verify:foundation`) برای تست آفلاین، احراز هویت زنده، edge-caseهای شبیه‌سازی‌شده، تایپوگرافی/RTL/`FarzamTechId`/تقویم شمسی، ۸ عرض واکنش‌گرا (`320` تا `1920`) و کشوی موبایل Light/Dark.
+- **فول‌بک CSRF برای `Website User`:** در `src/services/frappeClient.ts`، در صورت دریافت `403` از `/__frappe/app`، توکن CSRF از صفحه استاندارد `/__frappe/me` خوانده می‌شود (بدون تضعیف کنترل‌های امنیتی Frappe).
+- **استانداردسازی مستندات:** ثبت `docs/CHANGELOG.md`، تصویب `D-20` (تأیید App Shell)، تقویت استاندارد توسعه آزاد و کنترل‌شده کامپوننت‌های اختصاصی در `docs/DESIGN_SYSTEM.md` و `docs/MULTI_AGENT_PROTOCOL.md` و به‌روزرسانی `frontend/README.md`.
+
+### Changed
+- به‌روزرسانی زنده **`Design Playground`** (`src/pages/index.vue`): ادغام `FarzamTechId` در بخش تایپوگرافی و کارت مرجع کتابخانه داخلی، هم‌تراز کردن کارت `ارقام لاتین`، حذف بک‌تیک‌های اضافی تیتر فونت `Peyda` و مستندسازی `@iconify-json/lucide` و fallback `/__frappe/me`.
+- هم‌راستاسازی کد رنگ نمایشی `Warning` در `src/data/playground.ts` از `#A16207` به `#92400E` (مطابق با `--ui-warning` واقعی در `src/assets/css/main.css`).
+- تبدیل عدد badge رجیستری در `src/pages/app.vue` به ارقام فارسی (`۱۳`).
+
+### Fixed
+- **کنتراست کشوی موبایل (`UDrawer`):** اعمال Petrol Navy (`#102333` Light / `#071018` Dark) روی پورتال کشو (`:ui.content`، `:ui.overlay` و دسته `bg-white/25`).
+- **آواتار ریل جمع‌شده سایدبار:** اصلاح `FarzamUserMenu` با حالت `tone="nav-icon"` (`bg-white/15` و متن سفید).
+- **تراز و برش ایمیل در سایدبار و کشو:** اعمال `dir="auto"` و `text-right` روی نام/ایمیل کاربر.
+- **نشت تک‌درخواست آنلاین آیکون:** افزودن صریح `i-lucide-type` به `clientBundle.icons` پس از کشف در `verify-foundation.mjs`.
+
+### Verification Summary
+- `npm run typecheck`: `EXIT 0`
+- `npm run build`: `EXIT 0` (`1.16s`, `913 modules`، صفر هشدار >`500 kB`) — `index-BS7te7gv.js 285.78 kB (gzip 98.72 kB)` · `app-1YKMAEAE.js 47.50 kB (gzip 13.72 kB)` · `login-C1PUwSyx.js 15.41 kB (gzip 6.18 kB)` · `pages-BMHqHy6O.js 348.71 kB (gzip 79.45 kB)`.
+- `npm run verify:foundation`: `EXIT 0` · `externalRequests: []` · `pageErrors: []` · `failures: []` · ۸ عرض (`320`–`1920`) بدون Overflow · `Website User` `/__frappe/me` CSRF fallback تأیید شد.
+
+---
+
+## [01.00.00] — Initial Local ERP Baseline (`tag: v01.00.00`, `70eb827`)
+- Initial local release using Docker Compose. ERPNext 15.129.3 and Frappe 15.132.1 ran at http://farzam.localhost:8080.
 - MariaDB 10.11
 - Redis 7
-- Docker Compose local environment
 - Successful site installation
 - Initial site backup

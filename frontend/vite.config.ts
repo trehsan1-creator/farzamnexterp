@@ -1,0 +1,96 @@
+import { defineConfig } from 'vite'
+import vue from '@vitejs/plugin-vue'
+import ui from '@nuxt/ui/vite'
+
+const FRAPPE_TARGET = 'http://127.0.0.1:8080'
+const FRAPPE_SITE = 'farzam.localhost'
+
+export default defineConfig({
+  plugins: [
+    vue(),
+    ui({
+      icon: {
+        clientBundle: {
+          scan: true,
+          // Explicit safeguard for icons skipped by static regex scanners (e.g. `type`)
+          icons: ['i-lucide-type']
+        }
+      },
+      ui: {
+        colors: {
+          neutral: 'slate',
+          warning: 'amber'
+        },
+        button: {
+          slots: { base: 'rounded-fz-control fz-motion-feedback' }
+        },
+        input: {
+          slots: { base: 'rounded-fz-control fz-motion-feedback' }
+        },
+        select: {
+          slots: { base: 'rounded-fz-control fz-motion-feedback', content: 'rounded-fz-menu fz-motion-menu fz-raised-surface' }
+        },
+        card: {
+          slots: { root: 'fz-card rounded-fz-panel ring-0', header: 'border-default', footer: 'border-default' }
+        },
+        dropdownMenu: {
+          slots: { content: 'rounded-fz-menu fz-motion-menu fz-raised-surface' }
+        },
+        modal: {
+          slots: { content: 'rounded-fz-panel fz-motion-menu fz-raised-surface fz-viewport-dialog z-50', overlay: 'fz-motion-menu fz-overlay z-40' }
+        },
+        drawer: {
+          slots: { content: 'rounded-t-fz-sheet fz-motion-sheet fz-raised-surface z-50', container: 'pb-[max(1rem,env(safe-area-inset-bottom))]', overlay: 'fz-motion-sheet fz-overlay z-40' }
+        },
+        commandPalette: {
+          slots: { item: 'data-highlighted:before:bg-accented' }
+        },
+        tabs: {
+          slots: {
+            list: 'rounded-fz-menu',
+            indicator: 'rounded-fz-control fz-motion-feedback',
+            trigger: 'rounded-fz-control fz-motion-feedback'
+          }
+        },
+        badge: {
+          slots: { base: 'rounded-full' }
+        },
+        table: {
+          slots: { th: 'bg-muted text-start p-2', td: 'text-start p-2' }
+        },
+        alert: {
+          slots: {
+            root: 'rounded-fz-control items-start text-start',
+            wrapper: 'min-w-0 flex-1 flex flex-col items-start text-start',
+            title: 'w-full text-start',
+            description: 'w-full text-start'
+          }
+        }
+      }
+    })
+  ],
+  server: {
+    host: '127.0.0.1',
+    port: 5173,
+    strictPort: true,
+    proxy: {
+      '/api': {
+        target: FRAPPE_TARGET,
+        changeOrigin: false,
+        headers: {
+          'X-Frappe-Site-Name': FRAPPE_SITE
+        }
+      },
+      // Namespaced proxy for Frappe HTML/boot pages (e.g. fetching session CSRF token)
+      // so it never collides with SPA routes like /app or /login.
+      '/__frappe': {
+        target: FRAPPE_TARGET,
+        changeOrigin: false,
+        rewrite: path => path.replace(/^\/__frappe/, ''),
+        headers: {
+          'X-Frappe-Site-Name': FRAPPE_SITE
+        }
+      }
+    }
+  }
+})

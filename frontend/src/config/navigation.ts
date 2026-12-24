@@ -1,0 +1,83 @@
+import type { RouteLocationAsRelative } from 'vue-router'
+
+export interface FarzamNavItem {
+  id: string
+  label: string
+  to: RouteLocationAsRelative & { name: string }
+  icon: string
+  /** Optional server-side permission key (ERPNext Workspace / Role key). Omit only for base shell entries. */
+  permissionKey?: string
+  /** Quiet short description for Command Palette search */
+  description?: string
+}
+
+export interface FarzamFutureModuleMeta {
+  id: string
+  label: string
+  erpnextReference: string
+  phase: 'planned' | 'future'
+}
+
+/**
+ * Active, implemented routes displayed in the protected App Shell sidebar.
+ * Never add unimplemented modules here as fake operational links.
+ */
+export const ACTIVE_NAV_ITEMS: FarzamNavItem[] = [
+  {
+    id: 'workspace',
+    label: 'میز کار',
+    to: { name: 'app' },
+    icon: 'i-lucide-layout-dashboard',
+    description: 'وضعیت نشست کاربری و پوسته اصلی سامانه'
+  }
+]
+
+/**
+ * Quiet secondary reference links separated from operational navigation.
+ */
+export const REFERENCE_NAV_ITEMS: FarzamNavItem[] = [
+  {
+    id: 'playground',
+    label: 'Design Playground',
+    to: { name: 'playground' },
+    icon: 'i-lucide-component',
+    description: 'مرجع زنده کامپوننت‌ها و توکن‌های بصری'
+  }
+]
+
+/**
+ * Declarative registry of approved Farzam modules (NOT rendered as active menus).
+ * When a module page is approved, implemented, and backed by ERPNext server-side
+ * permissions, promote it to ACTIVE_NAV_ITEMS with its exact permissionKey.
+ */
+export const APPROVED_MODULES_BLUEPRINT: FarzamFutureModuleMeta[] = [
+  { id: 'dashboard', label: 'داشبورد', erpnextReference: 'Workspace: Home', phase: 'planned' },
+  { id: 'crm', label: 'مشتریان و CRM', erpnextReference: 'Workspace: CRM', phase: 'planned' },
+  { id: 'sales', label: 'فروش', erpnextReference: 'Workspace: Selling', phase: 'planned' },
+  { id: 'buying', label: 'خرید', erpnextReference: 'Workspace: Buying', phase: 'planned' },
+  { id: 'stock', label: 'انبار', erpnextReference: 'Workspace: Stock', phase: 'planned' },
+  { id: 'subscriptions', label: 'اشتراک‌ها', erpnextReference: 'Custom DocType (TBD)', phase: 'planned' },
+  { id: 'contracts', label: 'قراردادها', erpnextReference: 'DocType: Contract', phase: 'planned' },
+  { id: 'accounting', label: 'حسابداری', erpnextReference: 'Workspace: Accounting', phase: 'planned' },
+  { id: 'treasury', label: 'خزانه‌داری', erpnextReference: 'DocType: Payment Entry / Bank', phase: 'planned' },
+  { id: 'hr', label: 'منابع انسانی', erpnextReference: 'Workspace: HR', phase: 'planned' },
+  { id: 'devices', label: 'تجهیزات ردیابی', erpnextReference: 'Serial No + Custom Fields (TBD)', phase: 'planned' },
+  { id: 'simcards', label: 'سیم‌کارت‌ها', erpnextReference: 'Custom DocType (TBD)', phase: 'planned' },
+  { id: 'settings', label: 'تنظیمات', erpnextReference: 'Workspace: Settings', phase: 'planned' }
+]
+
+/**
+ * Deny-by-default client UX filter for permission-gated navigation items.
+ * Items without `permissionKey` are base shell entries available to any signed-in user.
+ * Never replaces Frappe server-side Role / User Permissions.
+ */
+export function filterNavByServerPermissions(
+  items: FarzamNavItem[],
+  serverAllowedKeys: ReadonlySet<string> | null
+): FarzamNavItem[] {
+  return items.filter((item) => {
+    if (!item.permissionKey) return true
+    if (!serverAllowedKeys) return false
+    return serverAllowedKeys.has(item.permissionKey)
+  })
+}
