@@ -784,7 +784,7 @@ test('Named navigation destinations resolve against the application routes', asy
     assert.ok(router.hasRoute(item.to.name))
     assert.equal(router.resolve(item.to).matched.length, 1)
   }
-  assert.deepEqual(ACTIVE_NAV_ITEMS.map(item => router.resolve(item.to).path), ['/app'])
+  assert.deepEqual(ACTIVE_NAV_ITEMS.map(item => router.resolve(item.to).path), ['/app', '/app/customers', '/app/suppliers', '/app/items'])
   assert.deepEqual(REFERENCE_NAV_ITEMS.map(item => router.resolve(item.to).path), ['/'])
   assert.equal(router.resolve({ name: 'login' }).path, '/login')
   assert.equal(router.resolve('/playground').matched[0].redirect, '/')
@@ -792,7 +792,10 @@ test('Named navigation destinations resolve against the application routes', asy
   assert.ok(APPROVED_MODULES_BLUEPRINT.every(module => !activeIds.has(module.id)))
 
   const protectedItem = { ...ACTIVE_NAV_ITEMS[0], id: 'restricted', permissionKey: 'example' }
-  assert.deepEqual(filterNavByServerPermissions([...ACTIVE_NAV_ITEMS, protectedItem], null), ACTIVE_NAV_ITEMS)
+  assert.deepEqual(filterNavByServerPermissions([...ACTIVE_NAV_ITEMS, protectedItem], null), [ACTIVE_NAV_ITEMS[0]])
+  assert.deepEqual(filterNavByServerPermissions(ACTIVE_NAV_ITEMS, new Set(['Customer'])), ACTIVE_NAV_ITEMS.slice(0, 2))
+  assert.deepEqual(filterNavByServerPermissions(ACTIVE_NAV_ITEMS, new Set(['Supplier'])), [ACTIVE_NAV_ITEMS[0], ACTIVE_NAV_ITEMS[2]])
+  assert.deepEqual(filterNavByServerPermissions(ACTIVE_NAV_ITEMS, new Set(['Item'])), [ACTIVE_NAV_ITEMS[0], ACTIVE_NAV_ITEMS[3]])
   assert.deepEqual(filterNavByServerPermissions([protectedItem], new Set(['example'])), [protectedItem])
 })
 

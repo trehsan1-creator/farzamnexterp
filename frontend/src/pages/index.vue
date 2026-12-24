@@ -4,7 +4,10 @@ import { useRoute } from 'vue-router'
 import FzSignatureCurve from '../components/farzam/FzSignatureCurve.vue'
 import FzFinancialTable from '../components/farzam/FzFinancialTable.vue'
 import FzPersianCalendar from '../components/farzam/FzPersianCalendar.vue'
+import FzAmountInput from '../components/farzam/FzAmountInput.vue'
+import FzDateInput from '../components/farzam/FzDateInput.vue'
 import FzControlShelf from '../components/farzam/FzControlShelf.vue'
+import FzRecordPatterns from '../components/farzam/FzRecordPatterns.vue'
 import FzVisualLab from '../components/farzam/FzVisualLab.vue'
 import FarzamBrandLockup from '../components/farzam/FarzamBrandLockup.vue'
 import FarzamColorModeButton from '../components/farzam/FarzamColorModeButton.vue'
@@ -13,6 +16,10 @@ import { useDialogFocusReturn } from '../composables/useDialogFocusReturn'
 import { useMobileNavSpace } from '../composables/useMobileViewport'
 import { useFarzamTheme } from '../composables/useFarzamTheme'
 import { useAuth } from '../composables/useAuth'
+import {
+  convertIranianAmount, formatIranianAmount, formatIranianMobile, IRANIAN_AMOUNT_UNITS,
+  normalizeIranianMobile, type IranianAmountUnit
+} from '../utils/localization'
 import {
   ACCENT_SWATCHES,
   NEUTRAL_SWATCHES,
@@ -33,6 +40,15 @@ const mobileNav = ref<HTMLElement | null>(null)
 useMobileNavSpace(mobileNav)
 const mobileNavOpen = ref(false)
 let mobileNavTrigger: HTMLElement | null = null
+
+const sampleDateIso = ref('2026-12-23')
+const amountInput = ref('۱۲٬۳۴۵')
+const amountUnit = ref<IranianAmountUnit>('rial')
+const amountUnits = (['rial', 'toman'] as const).map(value => ({ label: IRANIAN_AMOUNT_UNITS[value], value }))
+const amountRial = computed(() => convertIranianAmount(amountInput.value, amountUnit.value, 'rial'))
+const mobileInput = ref('')
+const mobileInternational = computed(() => normalizeIranianMobile(mobileInput.value))
+const mobileFormatted = computed(() => formatIranianMobile(mobileInput.value))
 
 function openMobileNav(event: MouseEvent) {
   mobileNavTrigger = event.currentTarget instanceof HTMLElement ? event.currentTarget : null
@@ -405,6 +421,7 @@ const mobilePreviewItems = [
         <!-- 4. OFFICIAL NUXT UI COMPONENTS -->
         <section v-show="activeSection === 'components'" class="grid gap-4">
           <FzControlShelf @open-palette="commandOpen = true" @open-sheet="drawerOpen = true" />
+          <FzRecordPatterns />
           <UCard>
             <template #header>
               <h2 class="font-semibold text-highlighted">بازخورد و پنجره‌ها</h2>
@@ -435,9 +452,46 @@ const mobilePreviewItems = [
         <section v-if="activeSection === 'data'" class="grid gap-4" data-testid="data-workspace">
           <div class="fz-data-grid">
             <FzFinancialTable />
-            <FzPersianCalendar />
+            <FzPersianCalendar v-model="sampleDateIso" />
           </div>
           <FzControlShelf @open-palette="commandOpen = true" @open-sheet="drawerOpen = true" />
+          <section class="fz-panel min-w-0" data-testid="localization-samples">
+            <h2 class="fz-panel-title"><UIcon name="i-lucide-calculator" />ورودی مبلغ و موبایل</h2>
+            <div class="fz-inner grid gap-4 p-3 sm:grid-cols-2 sm:p-4">
+              <div class="min-w-0 space-y-3">
+                <UFormField label="تاریخ نمونه">
+                  <FzDateInput v-model="sampleDateIso" />
+                </UFormField>
+                <div class="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2">
+                  <UFormField label="مبلغ" :error="amountInput.trim() && amountRial === null ? 'مبلغ معتبر وارد کنید.' : undefined">
+                    <FzAmountInput v-model="amountInput" />
+                  </UFormField>
+                  <UFormField label="واحد ورودی">
+                    <USelect v-model="amountUnit" :items="amountUnits" class="fz-touch-target" />
+                  </UFormField>
+                </div>
+                <div class="space-y-1 text-sm tabular-nums wrap-anywhere" aria-live="polite">
+                  <template v-if="amountRial !== null">
+                    <p data-testid="localization-amount-display">
+                      {{ formatIranianAmount(amountRial, 'rial') }} · {{ formatIranianAmount(amountRial, 'rial', 'toman') }}
+                    </p>
+                    <p class="text-muted">مقدار ریالی برای API <bdi dir="ltr" data-testid="localization-api-rial">{{ amountRial }}</bdi></p>
+                  </template>
+                </div>
+              </div>
+              <div class="min-w-0 space-y-3">
+                <UFormField label="شماره موبایل ایران" :error="mobileInput.trim() && !mobileInternational ? 'شماره موبایل ایران را وارد کنید.' : undefined">
+                  <UInput v-model="mobileInput" type="tel" dir="ltr" placeholder="۰۹۱۲•••••••" class="w-full" :ui="{ base: 'min-h-11 tabular-nums' }" />
+                </UFormField>
+                <div class="space-y-1 text-sm tabular-nums" aria-live="polite">
+                  <template v-if="mobileInternational">
+                    <p><bdi dir="ltr" data-testid="localization-mobile-display">{{ mobileFormatted }}</bdi></p>
+                    <p class="text-muted">قالب بین‌المللی <bdi dir="ltr" data-testid="localization-mobile-international">{{ mobileInternational }}</bdi></p>
+                  </template>
+                </div>
+              </div>
+            </div>
+          </section>
         </section>
 
         <!-- 6. BRAND ASSETS & MOBILE SHELL -->
@@ -522,7 +576,8 @@ const mobilePreviewItems = [
     </UDrawer>
 
     <!-- Sample Drawer -->
-    <UDrawer v-model:open="drawerOpen" :content="{ onOpenAutoFocus: focusDrawer, onCloseAutoFocus: restoreSampleDrawer }" title="کشوی نمونه (UDrawer)">
+    <UDrawer v-model:open="drawerOpen" :content="{ onOpenAutoFocus: focusDrawer, onCloseAutoFocus: restoreSampleDrawer }"
+      title="کشوی نمونه (UDrawer)" close>
       <template #body>
         <p class="text-[13px] leading-6 text-[var(--ui-text)]">
           نمونهٔ کشو برای فیلترها و گزینه‌های مرتبط با صفحه.
@@ -531,24 +586,32 @@ const mobilePreviewItems = [
     </UDrawer>
 
     <!-- Sample Modal -->
-    <UModal v-model:open="modalOpen" :content="{ onCloseAutoFocus: restoreSampleModal }" title="پنجره نمونه (UModal)" description="نمونهٔ پیام تأیید">
+    <UModal v-model:open="modalOpen" :content="{ onCloseAutoFocus: restoreSampleModal }"
+      title="پنجره نمونه (UModal)" description="نمونهٔ پیام تأیید" :ui="{ content: 'sm:max-w-sm' }">
       <template #body>
         <p class="text-[13px] leading-6 text-[var(--ui-text)]">
           تغییر نمونه را تأیید می‌کنید؟
         </p>
       </template>
       <template #footer>
-        <div class="flex items-center justify-end gap-2 w-full">
-          <UButton color="neutral" variant="outline" @click="modalOpen = false">انصراف</UButton>
-          <UButton color="primary" @click="modalOpen = false">تأیید نمونه</UButton>
+        <div class="flex flex-wrap items-center gap-2 w-full">
+          <UButton class="fz-touch-target" color="primary" @click="modalOpen = false">تأیید نمونه</UButton>
+          <UButton class="fz-touch-target" color="neutral" variant="outline" @click="modalOpen = false">انصراف</UButton>
         </div>
       </template>
     </UModal>
 
     <!-- Command Palette Modal -->
-    <UModal v-model:open="commandOpen" :content="{ onCloseAutoFocus: restoreCommand }" title="جستجوی سریع Playground">
+    <UModal v-model:open="commandOpen" :content="{ onCloseAutoFocus: restoreCommand }" title="جستجوی سریع Playground"
+      :ui="{ content: 'sm:max-w-lg' }">
       <template #content>
-        <UCommandPalette :groups="commandGroups" placeholder="جابجایی بین بخش‌های Playground..." />
+        <UCommandPalette :groups="commandGroups" placeholder="جابجایی بین بخش‌های Playground..."
+          :input="{ ui: { base: 'pe-14' } }" class="min-h-0">
+          <template #close>
+            <UButton color="neutral" variant="ghost" icon="i-lucide-x" class="fz-touch-target justify-center"
+              aria-label="بستن جستجوی سریع" @click="commandOpen = false" />
+          </template>
+        </UCommandPalette>
       </template>
     </UModal>
   </div>

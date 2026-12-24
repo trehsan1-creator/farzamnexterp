@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useMediaQuery } from '@vueuse/core'
 import {
@@ -12,6 +12,8 @@ import { useAuth } from '../../composables/useAuth'
 import { useDialogFocusReturn } from '../../composables/useDialogFocusReturn'
 import { useMobileNavSpace } from '../../composables/useMobileViewport'
 import { useFarzamTheme } from '../../composables/useFarzamTheme'
+import { hasCustomerPermission } from '../../services/customerService'
+import { hasItemPermission } from '../../services/itemService'
 import FzSignatureCurve from './FzSignatureCurve.vue'
 import FarzamBrandLockup from './FarzamBrandLockup.vue'
 import FarzamColorModeButton from './FarzamColorModeButton.vue'
@@ -67,11 +69,34 @@ function restoreMobileSidebarFocus(event: Event) {
 const sidebarCollapsed = ref(false)
 const commandOpen = ref(false)
 
+const sessionPermissionKeys = ref<ReadonlySet<string>>(new Set())
+const permissionsPending = ref(true)
+watch([auth.user, () => props.allowedPermissionKeys], async ([user, explicitKeys], _, onCleanup) => {
+  let current = true
+  onCleanup(() => { current = false })
+  sessionPermissionKeys.value = new Set()
+  permissionsPending.value = Boolean(user && !explicitKeys)
+  if (!user || explicitKeys) return
+  const doctypes = ['Customer', 'Supplier', 'Item'] as const
+  const allowed = await Promise.all(doctypes.map(doctype =>
+    doctype === 'Item'
+      ? hasItemPermission('read').catch(() => false)
+      : hasCustomerPermission(doctype, 'read').catch(() => false)
+  ))
+  if (current) {
+    sessionPermissionKeys.value = new Set(doctypes.filter((_, index) => allowed[index]))
+    permissionsPending.value = false
+  }
+}, { immediate: true })
+
 const visibleNavItems = computed(() =>
-  filterNavByServerPermissions(props.navItems ?? ACTIVE_NAV_ITEMS, props.allowedPermissionKeys)
+  filterNavByServerPermissions(props.navItems ?? ACTIVE_NAV_ITEMS, props.allowedPermissionKeys ?? sessionPermissionKeys.value)
 )
 
 const isActive = (item: FarzamNavItem) => route.path === router.resolve(item.to).path
+  || (item.to.name === 'customers' && route.name === 'customer-record')
+  || (item.to.name === 'suppliers' && route.name === 'supplier-record')
+  || (item.to.name === 'items' && route.name === 'item-record')
 
 function closeMobileAndNavigate(to: FarzamNavItem['to']) {
   sidebarOpen.value = false
@@ -82,7 +107,11 @@ function closeMobileAndNavigate(to: FarzamNavItem['to']) {
 }
 
 const showSidebarCommand = useMediaQuery('(min-width: 64rem)')
-const mobileNavItems = computed(() => [...visibleNavItems.value.slice(0, 4), ...REFERENCE_NAV_ITEMS])
+const MOBILE_NAV_ORDER: Readonly<Record<string, number>> = { workspace: 0, items: 1, customers: 2, suppliers: 3 }
+const mobileNavItems = computed(() => [...visibleNavItems.value]
+  .sort((a, b) => (MOBILE_NAV_ORDER[a.id] ?? 99) - (MOBILE_NAV_ORDER[b.id] ?? 99))
+  .slice(0, 3))
+const mobileMenuActive = computed(() => visibleNavItems.value.some(isActive) && !mobileNavItems.value.some(isActive))
 
 const commandGroups = computed(() => [
   {
@@ -170,6 +199,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
   >
     <FzSignatureCurve class="fz-ambient-curve" />
     <UDashboardSidebar
+      id="navigation"
       v-model:open="sidebarOpen"
       v-model:collapsed="sidebarCollapsed"
       collapsible
@@ -310,6 +340,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
               size="sm"
               :icon="sidebarCollapsed ? 'i-lucide-panel-right-open' : 'i-lucide-panel-right-close'"
               :aria-label="sidebarCollapsed ? 'باز کردن سایدبار' : 'جمع کردن سایدبار'"
+              :aria-expanded="!sidebarCollapsed"
+              aria-controls="farzam-app-shell-sidebar-navigation"
               @click="sidebarCollapsed = !sidebarCollapsed"
             />
             <FarzamBrandLockup class="sm:hidden" size="sm" />
@@ -354,31 +386,50 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
 
       <template #body>
         <div class="w-full max-w-6xl mx-auto">
-          <slot />
+          <slot :modules="visibleNavItems.filter(item => item.permissionKey)" :permissions-pending="permissionsPending" />
         </div>
       </template>
     </UDashboardPanel>
 
-    <nav ref="mobileNav" class="fz-mobile-nav fz-frost flex justify-evenly gap-1 lg:hidden" aria-label="ناوبری سریع میز کار">
+    <nav ref="mobileNav" class="fz-mobile-nav fz-frost flex items-stretch justify-evenly gap-1 lg:hidden" aria-label="ناوبری سریع میز کار">
       <RouterLink
         v-for="item in mobileNavItems"
         :key="item.id"
         :to="item.to"
         :aria-current="isActive(item) ? 'page' : undefined"
-        class="fz-mobile-nav-item flex flex-1 min-w-0 flex-col items-center justify-center gap-1 px-1 text-xs"
+        class="fz-mobile-nav-item flex flex-1 min-w-0 flex-col items-center justify-center gap-1 px-1 py-1 text-center text-xs"
       >
-        <UIcon :name="item.icon" class="size-4" aria-hidden="true" />
-        <span class="max-w-full truncate">{{ item.id === 'playground' ? 'مرجع طراحی' : item.label }}</span>
+        <UIcon :name="item.icon" class="size-4 shrink-0" aria-hidden="true" />
+        <span class="min-w-0 leading-tight wrap-anywhere">{{ item.label }}</span>
       </RouterLink>
+      <button
+        type="button"
+        data-testid="mobile-nav-menu"
+        class="fz-mobile-nav-item flex flex-1 min-w-0 flex-col items-center justify-center gap-1 px-1 py-1 text-center text-xs"
+        :aria-current="mobileMenuActive ? 'true' : undefined"
+        :aria-expanded="sidebarOpen"
+        @click="openMobileSidebar"
+      >
+        <UIcon name="i-lucide-menu" class="size-4 shrink-0" aria-hidden="true" />
+        <span class="min-w-0 leading-tight wrap-anywhere">منو</span>
+      </button>
     </nav>
 
     <!-- Global Quick-Jump Palette (active items & session actions only) -->
-    <UModal v-model:open="commandOpen" :content="{ onCloseAutoFocus: restoreCommand }" title="دسترسی سریع">
+    <UModal v-model:open="commandOpen" :content="{ onCloseAutoFocus: restoreCommand }" title="دسترسی سریع"
+      :ui="{ content: 'sm:max-w-lg' }">
       <template #content>
         <UCommandPalette
           :groups="commandGroups"
           placeholder="جستجو در منوهای فعال و اقدامات نشست..."
-        />
+          :input="{ ui: { base: 'pe-14' } }"
+          class="min-h-0"
+        >
+          <template #close>
+            <UButton color="neutral" variant="ghost" icon="i-lucide-x" class="fz-touch-target justify-center"
+              aria-label="بستن جستجوی سریع" @click="commandOpen = false" />
+          </template>
+        </UCommandPalette>
       </template>
     </UModal>
   </UDashboardGroup>

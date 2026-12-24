@@ -29,6 +29,30 @@ export const ACTIVE_NAV_ITEMS: FarzamNavItem[] = [
     to: { name: 'app' },
     icon: 'i-lucide-layout-dashboard',
     description: 'وضعیت نشست کاربری و پوسته اصلی سامانه'
+  },
+  {
+    id: 'customers',
+    label: 'مشتریان',
+    to: { name: 'customers' },
+    icon: 'i-lucide-users',
+    permissionKey: 'Customer',
+    description: 'فهرست و پروندهٔ مشتریان'
+  },
+  {
+    id: 'suppliers',
+    label: 'تأمین‌کنندگان',
+    to: { name: 'suppliers' },
+    icon: 'i-lucide-truck',
+    permissionKey: 'Supplier',
+    description: 'فهرست و پروندهٔ تأمین‌کنندگان'
+  },
+  {
+    id: 'items',
+    label: 'کالاها و خدمات',
+    to: { name: 'items' },
+    icon: 'i-lucide-package',
+    permissionKey: 'Item',
+    description: 'فهرست و پروندهٔ کالاها، خدمات و قیمت‌های استاندارد'
   }
 ]
 

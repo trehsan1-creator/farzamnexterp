@@ -154,21 +154,20 @@ function backToLogin() {
           class="space-y-3"
           @submit="onLoginSubmit"
         >
-          <UFormField label="نام کاربری یا ایمیل" name="identifier" required :ui="{ labelWrapper: 'sr-only' }">
+          <UFormField label="نام کاربری یا ایمیل" name="identifier" required>
             <UInput
               v-model="loginState.identifier"
               type="text"
               size="lg"
               icon="i-lucide-user"
               autocomplete="username"
-              placeholder="نام کاربری یا ایمیل"
               :disabled="auth.submitting.value"
               class="w-full"
               :ui="{ base: 'fz-entry-input fz-touch-target min-h-11' }"
             />
           </UFormField>
 
-          <UFormField label="رمز عبور" name="password" required :ui="{ labelWrapper: 'sr-only' }">
+          <UFormField label="رمز عبور" name="password" required>
             <UInput
               id="farzam-login-password"
               v-model="loginState.password"
@@ -176,13 +175,13 @@ function backToLogin() {
               size="lg"
               icon="i-lucide-lock"
               autocomplete="current-password"
-              placeholder="رمز عبور"
               :disabled="auth.submitting.value"
               class="w-full"
               :ui="{ base: 'fz-entry-input fz-touch-target min-h-11 pe-14' }"
             >
               <template #trailing>
                 <UButton
+                  type="button"
                   color="neutral"
                   variant="link"
                   size="sm"
@@ -226,6 +225,7 @@ function backToLogin() {
               color="neutral"
               variant="ghost"
               icon="i-lucide-key-round"
+              :disabled="auth.submitting.value"
               @click="openForgot"
             >
               راهنمای بازیابی رمز عبور

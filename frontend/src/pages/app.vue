@@ -20,12 +20,13 @@ async function handleLogout() {
 
 <template>
   <FarzamAppShell
+    v-slot="{ modules, permissionsPending }"
     title="میز کار"
   >
-    <div class="max-w-3xl space-y-5">
+    <div class="space-y-5" data-testid="workspace-page">
       <div class="fz-heading">
         <h2 class="text-2xl font-bold text-highlighted sm:text-3xl">
-          خوش آمدید{{ auth.fullName.value ? `، ${auth.fullName.value}` : '' }}
+          خوش آمدید
         </h2>
       </div>
 
@@ -38,44 +39,46 @@ async function handleLogout() {
         :description="auth.authError.value"
       />
 
-      <UCard>
-        <template #header>
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <span class="text-[14px] font-semibold text-[var(--ui-text-highlighted)]">اطلاعات نشست جاری</span>
-            <UBadge :color="auth.backendReachable.value === true ? 'success' : auth.backendReachable.value === false ? 'warning' : 'neutral'" variant="subtle" size="md">
-              {{ auth.backendConnectionLabel.value }}
-            </UBadge>
-          </div>
-        </template>
+      <section aria-labelledby="workspace-modules">
+        <h3 id="workspace-modules" class="mb-3 text-lg font-semibold text-highlighted">دسترسی سریع</h3>
+        <p v-if="permissionsPending" role="status" class="text-sm text-muted">در حال بررسی دسترسی ماژول‌ها…</p>
+        <ul v-else-if="modules.length" class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          <li v-for="item in modules" :key="item.id">
+            <UButton :to="item.to" color="neutral" variant="outline"
+              class="h-full w-full justify-start gap-3 bg-default px-4 py-3 text-start">
+              <UIcon :name="item.icon" aria-hidden="true" class="size-5 shrink-0" />
+              <span class="min-w-0">
+                <span class="block font-semibold text-highlighted">{{ item.label }}</span>
+                <span class="block text-xs text-muted">{{ item.description }}</span>
+              </span>
+              <UIcon name="i-lucide-chevron-left" aria-hidden="true" class="ms-auto size-4 shrink-0" />
+            </UButton>
+          </li>
+        </ul>
+        <p v-else class="text-sm text-muted">ماژولی در دسترس نیست.</p>
+      </section>
 
-        <dl class="divide-y divide-[var(--ui-border)] text-[13px]">
-          <div class="py-3 flex flex-wrap items-center justify-between gap-2">
-            <dt class="text-[var(--ui-text-muted)]">شناسه کاربر</dt>
-            <dd data-testid="session-user" class="font-mono text-[var(--ui-text-highlighted)] break-all" dir="ltr">
-              {{ auth.user.value }}
-            </dd>
-          </div>
-          <div v-if="auth.fullName.value" class="py-3 flex flex-wrap items-center justify-between gap-2">
-            <dt class="text-[var(--ui-text-muted)]">نام نمایشی</dt>
-            <dd class="text-[var(--ui-text-highlighted)]">
-              {{ auth.fullName.value }}
-            </dd>
-          </div>
-          <div class="py-3 flex flex-wrap items-center justify-between gap-2">
-            <dt class="text-[var(--ui-text-muted)]">محافظت <bdi dir="ltr">CSRF</bdi></dt>
-            <dd>
-              <UBadge :color="auth.csrfReady.value ? 'success' : 'warning'" variant="subtle" size="md">
+      <details class="max-w-2xl rounded-fz-control border border-default bg-default" data-testid="connection-details">
+        <summary class="fz-touch-target cursor-pointer px-4 py-3 font-medium text-highlighted">جزئیات اتصال</summary>
+        <div class="space-y-3 border-t border-default p-4">
+          <dl class="space-y-2 text-sm">
+            <div class="flex flex-wrap items-center gap-2">
+              <dt class="text-muted">اتصال</dt>
+              <dd><UBadge :color="auth.backendReachable.value === true ? 'success' : 'neutral'" variant="subtle">
+                {{ auth.backendConnectionLabel.value }}
+              </UBadge></dd>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <dt class="text-muted">نشست کاربری</dt>
+              <dd>{{ auth.user.value ? 'فعال' : 'نامشخص' }}</dd>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <dt class="text-muted">محافظت <bdi dir="ltr">CSRF</bdi></dt>
+              <dd><UBadge :color="auth.csrfReady.value ? 'success' : 'warning'" variant="subtle">
                 {{ auth.csrfReady.value ? 'فعال (در حافظه فرار)' : 'دریافت در اولین عملیات نوشتنی' }}
-              </UBadge>
-            </dd>
-          </div>
-          <div class="py-3 flex flex-wrap items-center justify-between gap-2">
-            <dt class="text-[var(--ui-text-muted)]">ذخیره‌سازی رمز یا توکن در مرورگر</dt>
-            <dd class="text-[var(--ui-text)]">غیرفعال (فقط Cookie امن نشست)</dd>
-          </div>
-        </dl>
-
-        <template #footer>
+              </UBadge></dd>
+            </div>
+          </dl>
           <div class="flex flex-wrap items-center gap-2">
             <UButton
               data-testid="verify-session-btn"
@@ -101,8 +104,8 @@ async function handleLogout() {
               خروج از حساب کاربری
             </UButton>
           </div>
-        </template>
-      </UCard>
+        </div>
+      </details>
     </div>
   </FarzamAppShell>
 </template>

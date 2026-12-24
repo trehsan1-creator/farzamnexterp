@@ -13,7 +13,7 @@ export default defineConfig({
         clientBundle: {
           scan: true,
           // Explicit safeguard for icons skipped by static regex scanners (e.g. `type`)
-          icons: ['i-lucide-type']
+          icons: ['i-lucide-type', 'i-lucide-users', 'i-lucide-truck', 'i-lucide-package', 'i-lucide-trash', 'i-lucide-layout-grid']
         }
       },
       ui: {
@@ -87,6 +87,21 @@ export default defineConfig({
         target: FRAPPE_TARGET,
         changeOrigin: false,
         rewrite: path => path.replace(/^\/__frappe/, ''),
+        headers: {
+          'X-Frappe-Site-Name': FRAPPE_SITE
+        }
+      },
+      // ERPNext file serving: preserve session cookies, and let Frappe enforce private-file access.
+      '/files': {
+        target: FRAPPE_TARGET,
+        changeOrigin: false,
+        headers: {
+          'X-Frappe-Site-Name': FRAPPE_SITE
+        }
+      },
+      '/private/files': {
+        target: FRAPPE_TARGET,
+        changeOrigin: false,
         headers: {
           'X-Frappe-Site-Name': FRAPPE_SITE
         }

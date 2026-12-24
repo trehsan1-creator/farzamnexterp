@@ -1,19 +1,16 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import FzFilterDrawer from './FzFilterDrawer.vue'
 import { SAMPLE_ROWS, type SampleRow } from '../../data/playground'
-
-function focusDrawer(event: Event) {
-  event.preventDefault()
-  if (event.target instanceof HTMLElement) event.target.focus({ preventScroll: true })
-}
+import { formatIranianAmount, formatLocalizedNumber, IRANIAN_AMOUNT_UNITS, type IranianAmountUnit } from '../../utils/localization'
 
 // Generic table & currency display toggle (display only — base value stored in Rial)
 const rows = ref([...SAMPLE_ROWS])
 const selected = ref<string[]>([])
 const page = ref(1)
 const size = ref(10)
-const displayUnit = ref<'toman' | 'rial'>('toman')
-const unitItems = [{ label: 'تومان', value: 'toman' }, { label: 'ریال', value: 'rial' }]
+const displayUnit = ref<IranianAmountUnit>('toman')
+const unitItems = (['toman', 'rial'] as const).map(value => ({ label: IRANIAN_AMOUNT_UNITS[value], value }))
 const filterOpen = ref(false)
 const statuses = [
   { label: 'همه', value: 'all' },
@@ -37,11 +34,7 @@ function applyStatusFilter(status: StatusFilter) {
   filterOpen.value = false
 }
 
-const formatCurrency = (rial: number) => {
-  const value = displayUnit.value === 'toman' ? Math.round(rial / 10) : rial
-  const formatted = new Intl.NumberFormat('fa-IR').format(value)
-  return `${formatted} ${displayUnit.value === 'toman' ? 'تومان' : 'ریال'}`
-}
+const formatCurrency = (rial: number) => formatIranianAmount(rial, 'rial', displayUnit.value)
 
 const tableColumns = [
   { accessorKey: 'code', header: 'کد نمونه' },
@@ -123,7 +116,7 @@ const actions = computed(() => [
       applyStatusFilter('all')
     } }]
 ])
-const digits = (n: number) => n.toLocaleString('fa-IR')
+const digits = (n: number) => formatLocalizedNumber(n) ?? ''
 </script>
 
 <template>
@@ -137,33 +130,9 @@ const digits = (n: number) => n.toLocaleString('fa-IR')
         <UDropdownMenu :items="actions" :content="{ align: 'start', sideOffset: 3 }" :ui="{ item: 'min-h-9 text-sm font-medium' }">
           <UButton class="fz-touch-target fz-brand-action" data-testid="sample-actions" icon="i-lucide-plus">افزودن نمونه</UButton>
         </UDropdownMenu>
-        <UDrawer
-          v-model:open="filterOpen"
-          title="فیلتر داده‌ها"
-          description="وضعیت رکوردهای نمونه را انتخاب کنید."
-          :content="{ onOpenAutoFocus: focusDrawer }"
-          @update:open="open => { if (open) draftStatus = filterStatus }"
-        >
-          <UButton
-            data-testid="data-filter-trigger"
-            color="neutral"
-            variant="outline"
-            icon="i-lucide-list-filter"
-            class="fz-touch-target"
-          >
-            فیلتر
-          </UButton>
-          <template #actions>
-            <UButton
-              class="size-11 justify-center"
-              color="neutral"
-              variant="ghost"
-              icon="i-lucide-x"
-              aria-label="بستن فیلتر"
-              @click="filterOpen = false"
-            />
-          </template>
-          <template #body>
+        <FzFilterDrawer v-model:open="filterOpen" :count="filterStatus === 'all' ? 0 : 1"
+          description="وضعیت رکوردهای نمونه را انتخاب کنید." trigger-test-id="data-filter-trigger"
+          @update:open="open => { if (open) draftStatus = filterStatus }">
             <URadioGroup
               v-model="draftStatus"
               legend="وضعیت"
@@ -171,7 +140,6 @@ const digits = (n: number) => n.toLocaleString('fa-IR')
               variant="card"
               :ui="{ fieldset: 'grid grid-cols-2 gap-2', item: 'min-h-11 rounded-fz-control' }"
             />
-          </template>
           <template #footer>
             <div class="grid grid-cols-2 gap-3">
               <UButton class="fz-brand-action min-h-11 justify-center" @click="applyStatusFilter(draftStatus)">
@@ -182,7 +150,7 @@ const digits = (n: number) => n.toLocaleString('fa-IR')
               </UButton>
             </div>
           </template>
-        </UDrawer>
+        </FzFilterDrawer>
         <UDropdownMenu :items="columnItems">
           <UButton color="neutral" class="fz-touch-target hidden md:flex" variant="outline" icon="i-lucide-table-2">ستون‌ها</UButton>
         </UDropdownMenu>
@@ -202,7 +170,7 @@ const digits = (n: number) => n.toLocaleString('fa-IR')
                 <UBadge :color="statusColor(row.status)" variant="subtle">{{ row.status }}</UBadge>
               </span>
             </summary>
-            <div class="flex flex-wrap gap-2 text-sm pb-3">{{ row.category }} · {{ digits(row.amountRial) }} ریال</div>
+            <div class="flex flex-wrap gap-2 text-sm pb-3">{{ row.category }} · {{ formatIranianAmount(row.amountRial, 'rial') }}</div>
           </details>
         </li>
       </ul>

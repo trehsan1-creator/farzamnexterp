@@ -14,10 +14,16 @@ const blocked = reason => ({ status: 'BLOCKED', reason })
 function command(executable, args, cwd, timeout, { blockedExit = false } = {}) {
   return new Promise(resolveResult => {
     const signal = AbortSignal.timeout(timeout)
-    const child = spawn(executable, args, { cwd, signal, stdio: 'ignore', windowsHide: true })
+    const child = spawn(executable, args, { cwd, signal, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true })
+    let output = ''
+    child.stdout.setEncoding('utf8')
+    child.stderr.setEncoding('utf8')
+    child.stdout.on('data', chunk => { output = (output + chunk).slice(-20000) })
+    child.stderr.on('data', chunk => { output = (output + chunk).slice(-20000) })
     let startupError
     child.on('error', error => { startupError = error })
     child.on('close', code => {
+      if ((signal.aborted || code !== 0) && output.trim()) process.stderr.write(output)
       if (signal.aborted) resolveResult(fail('timed out'))
       else if (startupError) resolveResult(blocked('required command unavailable'))
       else if (code === 0) resolveResult(pass)
@@ -61,7 +67,8 @@ const quickChecks = [
   ['Git whitespace', () => command('git', ['diff', '--check'], root, 15_000)],
   ['Typecheck', () => nodeScript('node_modules/vue-tsc/bin/vue-tsc.js', ['-p', './tsconfig.app.json'])],
   ['Regression tests', () => command(process.execPath, [
-    '--test', 'scripts/auth-regression.test.mjs', resolve(root, 'scripts/check.test.mjs')
+    '--test', 'scripts/auth-regression.test.mjs', 'scripts/localization.test.mjs', 'scripts/customer-regression.test.mjs',
+    'scripts/item-regression.test.mjs', resolve(root, 'scripts/check.test.mjs')
   ], frontend, 60_000)]
 ]
 

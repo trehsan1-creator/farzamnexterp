@@ -35,7 +35,7 @@ export const PLAYGROUND_SECTIONS: PlaygroundSection[] = [
   {
     id: 'data',
     label: 'جدول، تاریخ و مبلغ',
-    description: 'جدول و تقویم با دادهٔ آزمایشی و نمایش ریال و تومان',
+    description: 'جدول، تقویم شمسی و نمونهٔ ورودی مبلغ و موبایل',
     icon: 'i-lucide-table-2'
   },
   {

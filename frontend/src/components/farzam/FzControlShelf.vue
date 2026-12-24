@@ -33,12 +33,18 @@ const emit = defineEmits(['openPalette', 'openSheet'])
       <UBadge v-else-if="selected === 'برچسب‌ها'" variant="subtle" color="success">تأیید شده</UBadge>
       <USwitch v-else-if="selected === 'سوئیچ'" v-model="extra" label="گزینه تکمیلی" />
       <UTabs v-else class="fz-segments" :content="false" :items="[{label:'اول'}, {label:'دوم'}]" aria-label="تب نمونه" />
-      <UFormField label="ورودی متن">
-        <UInput v-model="entry" class="w-full" trailing-icon="i-lucide-search" placeholder="عبارت نمونه…" />
-      </UFormField>
-      <UFormField label="انتخاب نمونه">
-        <USelect v-model="choice" class="fz-touch-target w-full" :items="choices" />
-      </UFormField>
+      <fieldset class="fz-form-section">
+        <legend class="fz-form-legend">ورودی‌های مرتبط</legend>
+        <div class="grid min-w-0 items-start gap-3 sm:grid-cols-3">
+          <UFormField label="ورودی متن" class="sm:col-span-2">
+            <UInput v-model="entry" class="w-full" :ui="{ base: 'min-h-11' }"
+              trailing-icon="i-lucide-search" placeholder="عبارت نمونه…" />
+          </UFormField>
+          <UFormField label="انتخاب نمونه">
+            <USelect v-model="choice" class="min-h-11 w-full" :items="choices" />
+          </UFormField>
+        </div>
+      </fieldset>
       <div class="grid gap-2">
         <USwitch v-model="enabled" :label="enabled ? 'سوئیچ فعال' : 'سوئیچ خاموش'" />
         <USwitch disabled label="سوئیچ غیرفعال" />

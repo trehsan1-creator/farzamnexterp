@@ -5,7 +5,7 @@
  *  - Zero external network requests (proves offline @iconify-json/lucide + local Peyda font)
  *  - Real live ERPNext v15 proxy auth probes (ping, 403 guest, /app redirect, 401 invalid login, storage audit)
  *  - Simulated edge cases (offline abort, session expiration, Website User /__frappe/me CSRF fallback)
- *  - Design Playground RTL, Peyda font loading, brand SVGs, FarzamTechId (IMEI/ICCID), PersianCalendar round-trip
+ *  - Design Playground RTL, Peyda font loading, brand SVGs, FarzamTechId (IMEI/ICCID), PersianCalendar round-trip and localized inputs
  *  - App Shell across 8 responsive widths (320..1920), sidebar geometry, mobile drawer Light/Dark, Ctrl+K, logout
  *
  * Requires dev server running at http://127.0.0.1:5173 (or BASE_URL env).
@@ -25,7 +25,8 @@ const ROOT = path.resolve(__dirname, '..')
 const OUT_DIR = path.join(ROOT, 'test-artifacts')
 const CALENDAR_ONLY = process.argv.includes('--calendar-only')
 const MOBILE_ONLY = process.argv.includes('--mobile-only')
-const READ_ONLY = MOBILE_ONLY || CALENDAR_ONLY || process.argv.includes('--read-only')
+const DATA_ONLY = process.argv.includes('--data-only')
+const READ_ONLY = MOBILE_ONLY || CALENDAR_ONLY || DATA_ONLY || process.argv.includes('--read-only')
 const PREREQUISITES_ONLY = process.argv.includes('--check-prerequisites')
 const BASE = READ_ONLY ? 'http://127.0.0.1:5173' : process.env.BASE_URL || 'http://127.0.0.1:5173'
 const SAVE_SHOTS = !READ_ONLY && !PREREQUISITES_ONLY && process.env.SAVE_SHOTS !== '0'
@@ -190,6 +191,54 @@ async function verifyCalendar(page) {
   assert.equal(await iso.innerText(), '2027-03-21')
 }
 
+async function verifyLocalization(report, page, width, theme) {
+  const samples = page.getByTestId('localization-samples')
+  const amount = samples.getByRole('textbox', { name: 'مبلغ', exact: true })
+  const mobile = samples.getByRole('textbox', { name: 'شماره موبایل ایران', exact: true })
+  assert.equal(await samples.evaluate(el => getComputedStyle(el).direction), 'rtl')
+  for (const control of [amount, mobile]) {
+    assert.ok((await control.boundingBox()).height >= 44, 'Localization input needs a 44px touch target')
+  }
+  assert.match(await samples.getByTestId('localization-amount-display').innerText(), /۱۲٬۳۴۵ ریال · ۱٬۲۳۴٫۵ تومان/)
+  await checkContrast(report, `${theme} ${width}px localization preview`, samples.getByTestId('localization-amount-display'))
+  await amount.fill('12.35')
+  await samples.getByRole('combobox', { name: 'واحد ورودی' }).click()
+  await page.getByRole('option', { name: 'تومان', exact: true }).click()
+  assert.equal(await samples.getByTestId('localization-api-rial').innerText(), '123.5')
+  await amount.fill('۹۰۰۷۱۹۹۲۵۴۷۴۰۹۹۳۱۲۳۴۵۶۷۸۹٫۰۱')
+  assert.equal(await samples.getByTestId('localization-api-rial').innerText(), '90071992547409931234567890.1')
+  assert.ok(await samples.evaluate(el => el.scrollWidth <= el.clientWidth + 1 &&
+    document.documentElement.scrollWidth <= innerWidth), 'Localization preview overflowed')
+  await amount.fill('۱,۲')
+  await samples.getByText('مبلغ معتبر وارد کنید.').waitFor()
+  assert.equal(await amount.inputValue(), '۱,۲')
+  assert.equal(await samples.getByTestId('localization-api-rial').count(), 0)
+  for (const sequence of ['1٬2', '1,2', '۱٬۲', '۱,۲']) {
+    await amount.fill('')
+    await amount.focus()
+    for (const character of sequence) await page.keyboard.insertText(character)
+    await samples.getByText('مبلغ معتبر وارد کنید.').waitFor()
+    const normalizeDigits = value => value.replace(/[۰-۹]/g, digit => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(digit)))
+    assert.equal(normalizeDigits(await amount.inputValue()), normalizeDigits(sequence))
+    assert.equal(await samples.getByTestId('localization-api-rial').count(), 0)
+  }
+  await amount.fill('')
+  await amount.pressSequentially('1234567')
+  assert.equal(await amount.inputValue(), '۱٬۲۳۴٬۵۶۷')
+  await amount.evaluate(el => el.setSelectionRange(3, 3))
+  await amount.press('Backspace')
+  assert.equal(await amount.inputValue(), '۱۳۴٬۵۶۷')
+  assert.equal(await amount.evaluate(el => el.selectionStart), 1)
+  await amount.fill('1,234.5')
+  assert.equal(await amount.inputValue(), '۱٬۲۳۴٫۵')
+  await mobile.fill('+۹۸ ۹۱۲-۳۴۵-۶۷۸۹')
+  assert.equal(await samples.getByTestId('localization-mobile-display').innerText(), '۰۹۱۲ ۳۴۵ ۶۷۸۹')
+  assert.equal(await samples.getByTestId('localization-mobile-international').innerText(), '+989123456789')
+  await mobile.fill('02112345678')
+  await samples.getByText('شماره موبایل ایران را وارد کنید.').waitFor()
+  assert.equal(await samples.getByTestId('localization-mobile-international').count(), 0)
+}
+
 async function verifyMobile(page, width, theme) {
   const shotDir = process.env.FARZAM_MOBILE_SHOTS
   const desktop = width === 1440
@@ -203,7 +252,7 @@ async function verifyMobile(page, width, theme) {
     await page.goto(BASE + pathname)
     await page.locator(`html.${theme}`).waitFor({ state: 'attached' })
     await page.evaluate(() => document.fonts.ready)
-    if (name === 'app') await page.getByTestId('session-user').waitFor()
+    if (name === 'app') await page.getByTestId('workspace-page').waitFor()
     if (name === 'login') await page.locator('#farzam-login-password').waitFor()
     if (name === 'playground') await page.locator('.fz-calendar').waitFor()
     if (name === 'visual-lab') await page.getByTestId('visual-lab').waitFor()
@@ -351,7 +400,8 @@ async function verifyMobile(page, width, theme) {
 
   await open('/app', 'app')
   await noHorizontalScroll()
-  await visibleAboveDock(page.locator('.fz-panel-scroll .fz-card').last())
+  await visibleAboveDock(page.getByTestId('connection-details'))
+  await page.getByText('جزئیات اتصال', { exact: true }).click()
   if (!desktop) {
     await checkTargets(page.locator('.fz-mobile-nav a, .fz-topbar .fz-touch-target, [data-testid=verify-session-btn], [data-testid=logout-btn]'))
     await dialog(page.getByTestId('shell-mobile-toggle'))
@@ -413,7 +463,7 @@ async function run() {
   }
 
   const mobileCases = []
-  if (!CALENDAR_ONLY) {
+  if (!CALENDAR_ONLY && !DATA_ONLY) {
     for (const { width, height } of VIEWPORTS.filter(({ width }) => [320, 360, 390, 430, 768, 1440].includes(width))) {
       for (const theme of ['light', 'dark']) {
         const ctx = await newContext({ viewport: { width, height }, locale: 'fa-IR', reducedMotion: 'reduce', hasTouch: width < 1024 })
@@ -434,6 +484,7 @@ async function run() {
           await verifyMobile(page, width, theme)
           mobileCases.push({ width, theme, result: 'PASS' })
         } catch (error) {
+          console.error(`FAIL Mobile ${width}px ${theme}: ${error.message}`)
           report.failures.push(`Mobile ${width}px ${theme}: ${error.message}`)
         } finally {
           await ctx.close()
@@ -444,6 +495,7 @@ async function run() {
   report.playgroundChecks.mobileStabilization = mobileCases
 
   const calendarCases = []
+  const localizationCases = []
   for (const { width, height } of VIEWPORTS.filter(({ width }) => [320, 390, 1440].includes(width))) {
     for (const theme of ['light', 'dark']) {
       const ctx = await newContext({ viewport: { width, height }, locale: 'fa-IR' })
@@ -457,18 +509,24 @@ async function run() {
         await page.evaluate(() => document.fonts.ready)
         await verifyCalendar(page)
         calendarCases.push({ width, theme, result: 'PASS' })
+        if (!CALENDAR_ONLY) {
+          await verifyLocalization(report, page, width, theme)
+          localizationCases.push({ width, theme, result: 'PASS' })
+        }
       } catch (error) {
-        report.failures.push(`Calendar ${width}px ${theme}: ${error.message}`)
+        console.error(`FAIL Data Playground ${width}px ${theme}: ${error.message}`)
+        report.failures.push(`Data Playground ${width}px ${theme}: ${error.message}`)
       } finally {
         await ctx.close()
       }
     }
   }
   report.playgroundChecks.calendarViews = calendarCases
+  report.playgroundChecks.localization = localizationCases
 
-  if (CALENDAR_ONLY || MOBILE_ONLY) {
+  if (CALENDAR_ONLY || MOBILE_ONLY || DATA_ONLY) {
     await browser.close()
-    console.log(JSON.stringify({ mobileCases, calendarCases, pageErrors, failures: report.failures }, null, 2))
+    console.log(JSON.stringify({ mobileCases, calendarCases, localizationCases, pageErrors, failures: report.failures }, null, 2))
     if (report.failures.length || pageErrors.length) process.exitCode = 1
     return
   }
@@ -604,6 +662,7 @@ async function run() {
 
     await wuPage.goto(`${BASE}/app`, { waitUntil: 'networkidle' })
     await wuPage.waitForTimeout(300)
+    await wuPage.getByText('جزئیات اتصال', { exact: true }).click()
     await wuPage.getByTestId('logout-btn').click()
     await wuPage.waitForTimeout(300)
     report.simulatedAuthEdgeCases.websiteUserMeFallbackCsrf = logoutCsrfHeader === 'synthetic_me_fallback_csrf'
@@ -615,6 +674,7 @@ async function run() {
     loggedUserCalls = 0
     await wuPage.goto(`${BASE}/app`, { waitUntil: 'networkidle' })
     await wuPage.waitForTimeout(250)
+    await wuPage.getByText('جزئیات اتصال', { exact: true }).click()
     await wuPage.getByTestId('verify-session-btn').click()
     await wuPage.waitForTimeout(300)
     report.simulatedAuthEdgeCases.expiredRedirectUrl = wuPage.url()
@@ -911,6 +971,9 @@ async function run() {
     await page.route('**/api/method/logout', route =>
       route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ message: 'ok' }) })
     )
+    await page.route(url => url.pathname === '/api/method/frappe.client.has_permission', route =>
+      route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ message: { has_permission: 1 } }) })
+    )
 
     await page.goto(`${BASE}/app`, { waitUntil: 'networkidle' })
     await page.evaluate(() => document.fonts.ready)
@@ -960,6 +1023,7 @@ async function run() {
       }
     }
 
+    await page.getByText('جزئیات اتصال', { exact: true }).click()
     for (const mode of ['light', 'dark']) {
       const modeToggle = page.getByTestId('shell-theme-toggle')
       if (mode === 'dark') await modeToggle.click()
