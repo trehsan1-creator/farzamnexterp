@@ -1,6 +1,6 @@
 # Tasks Tracker — Farzam Next ERP (Antigravity Worktree)
 
-مأموریت ۰۶.۰۱ ماژول انبار و موجودی (`/app/inventory`، پروندهٔ موجودی کالا `/app/inventory/items/:id`، عملیات انبار `/app/inventory/operations/:kind/:id`، سریال/IMEI گروهی، گردش کالا، مدیریت انبارها و اتصال خرید و کالا به انبار) را بر پایهٔ امکانات استاندارد ERPNext v15 پیاده و تأیید کرد. جزئیات و شواهد در [HANDOFF](HANDOFF.md) آمده است.
+مأموریت ۰۷.۰۱ ماژول فروش ساده‌شده (`/app/sales`، `/app/sales/new` و `/app/sales/:id`) را بر پایهٔ `Sales Invoice` استاندارد ERPNext v15 با `Update Stock`، انتخابگر سریال/IMEI، تخفیف، تفکیک وضعیت سند و تسویه، سوابق پرداخت/انبار/برگشت و اتصال متقابل به انبار پیاده و تأیید کرد. جزئیات در [HANDOFF](HANDOFF.md) آمده است.
 
 - **آخرین به‌روزرسانی:** `2026-12-25`
 - **Branch / Worktree:** `antigravity/ui` (`C:\Users\PC-01\Documents\ChatGPT\farzam-antigravity`)
@@ -25,6 +25,7 @@
 
 ## تکمیل‌شده در این گام (Added to Done)
 
+- [x] **Mission 07.01 — فروش ساده‌شده** · فهرست `/app/sales` (بدون اسکرول افقی در دسکتاپ) و فرم/پروندهٔ `/app/sales/:id` مبتنی بر `Sales Invoice` و `Update Stock`؛ فروش ترکیبی ردیاب/لایسنس/خدمات؛ `FzSerialPickerModal` + `SerialBulkInput`؛ تخفیف ردیف/کل و کنترل الگوی تأییدشدهٔ ارزش افزوده؛ تفکیک وضعیت سند و تسویه؛ لینک پرداخت/انبار/برگشت/چاپ استاندارد و اتصال پروندهٔ سریال انبار به فروش. شواهد و یافتهٔ نبود الگوی ۱۰٪ فروش در [HANDOFF](HANDOFF.md).
 - [x] **Mission 06.01 — مدیریت انبار و موجودی** · فضای کاری پنج‌بخشی `/app/inventory` (موجودی کالاها، سریال و IMEI، عملیات انبار، گردش کالا، مدیریت انبارها)، پروندهٔ `/app/inventory/items/:id`، بخش موجودی در پروندهٔ کالا، ورود گروهی سریال در خرید و عملیات انبار با `Serial No`/`Serial and Batch Bundle`، عملیات `Stock Entry`/`Stock Reconciliation`، گردش `Stock Ledger Entry` و مدیریت `Warehouse`. Quick/Full، تست‌های واحد انبار و خرید، مرورگر انبار/خرید/کالا و تراکنش Rollback واقعی ERPNext موفق؛ شواهد در [HANDOFF](HANDOFF.md).
 - [x] **Mission 04.04 — تفکیک فرم کالا و خدمت** · تفکیک عنوان، برچسب‌ها، گروه و بخش انبار در فرم مشترک کالا و خدمت (`ItemRecord.vue`).
 - [x] **Mission 05.02 — ساده‌سازی خرید** · یک فهرست `/app/purchasing` و یک فرم `Purchase Invoice` با ارزش افزودهٔ ۱۰٪ تأییدشده، محاسبهٔ دقیق پیش‌نمایش، پیلود عددی و کنترل انبار/رسید خرید؛ حذف سفارش و رسید مستقل از رابط؛ دکمه‌های مشاهده/ویرایش/حذف در فهرست خریدها و کالاها و خدمات. Quick، ۲۳ تست واحد، مرورگر ۶ ترکیب خرید + عملیات فهرست کالا و آزمون تراکنشی Rollback موفق؛ شواهد در [HANDOFF](HANDOFF.md).

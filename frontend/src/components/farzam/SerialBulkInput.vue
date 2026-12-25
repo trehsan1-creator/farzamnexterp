@@ -64,6 +64,7 @@ function onBlur() {
           @click="emit('update:modelValue', '')">
           پاک کردن
         </UButton>
+        <slot name="actions" />
       </div>
       <ul v-if="issues.length" class="space-y-1 text-xs text-error" role="alert">
         <li v-for="issue in issues" :key="issue">{{ issue }}</li>

@@ -890,7 +890,7 @@ async function verifyWorkspacePermissions(browser) {
   try {
     await mockApi(context, {
       deniedModules: [
-        'Supplier', 'Customer', 'Purchase Invoice',
+        'Supplier', 'Customer', 'Purchase Invoice', 'Sales Invoice',
         'Bin', 'Serial No', 'Stock Entry', 'Stock Reconciliation', 'Stock Ledger Entry', 'Warehouse'
       ]
     })

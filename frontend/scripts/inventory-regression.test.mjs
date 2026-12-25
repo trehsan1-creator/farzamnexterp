@@ -137,7 +137,8 @@ test('movement labels and source routes point to real ERPNext documents', () => 
     { name: 'inventory-operation', params: { kind: 'receipt', id: 'MAT-STE-1' } })
   assert.deepEqual(movementSourceRoute('Stock Reconciliation', 'MAT-RECO-1'),
     { name: 'inventory-operation', params: { kind: 'reconciliation', id: 'MAT-RECO-1' } })
-  assert.equal(movementSourceRoute('Sales Invoice', 'ACC-SINV-1'), null)
+  assert.deepEqual(movementSourceRoute('Sales Invoice', 'ACC-SINV-1'), { name: 'sales-record', params: { id: 'ACC-SINV-1' } })
+  assert.equal(movementSourceRoute('Delivery Note', 'MAT-DN-1'), null)
 })
 
 test('operation form validation covers warehouses, quantities, valuation and serials', () => {

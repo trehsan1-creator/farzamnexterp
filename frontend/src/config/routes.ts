@@ -112,5 +112,17 @@ export const routes: RouteRecordRaw[] = [
     name: 'inventory-operation',
     component: () => import('../pages/inventory-operation.vue'),
     meta: { title: 'عملیات انبار | Farzam Next ERP', shellTitle: 'عملیات انبار', requiresAuth: true }
+  },
+  {
+    path: '/app/sales',
+    name: 'sales',
+    component: () => import('../pages/sales.vue'),
+    meta: { title: 'فروش‌ها | Farzam Next ERP', shellTitle: 'فروش‌ها', requiresAuth: true }
+  },
+  {
+    path: '/app/sales/:id',
+    name: 'sales-record',
+    component: () => import('../pages/sales-document.vue'),
+    meta: { title: 'فروش | Farzam Next ERP', shellTitle: 'فروش', requiresAuth: true }
   }
 ]

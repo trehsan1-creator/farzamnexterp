@@ -609,6 +609,7 @@ export interface SerialListRow extends SerialNoRecord {
   stateColor: 'success' | 'primary' | 'neutral' | 'warning' | 'error'
   entryDate: string | null
   purchaseDocNo: string | null
+  salesDocNo: string | null
   supplier: string | null
   supplierName: string | null
 }
@@ -703,9 +704,11 @@ async function loadPurchaseDocs(names: string[]): Promise<Map<string, PurchaseDo
 function serialPurchaseInfo(row: SerialNoRecord, history: SerialMovement[]) {
   const piEntries = history.filter(entry => entry.voucherType === 'Purchase Invoice')
   const purchaseDocNo = piEntries.length ? piEntries[piEntries.length - 1]!.voucherNo : row.purchase_document_no || null
+  const siEntries = history.filter(entry => entry.voucherType === 'Sales Invoice' && entry.qty < 0)
+  const salesDocNo = siEntries.length ? siEntries[siEntries.length - 1]!.voucherNo : null
   const inward = history.find(entry => entry.qty > 0)
   const entryDate = inward?.postingDatetime?.slice(0, 10) ?? history[0]?.postingDatetime?.slice(0, 10) ?? null
-  return { purchaseDocNo, entryDate }
+  return { purchaseDocNo, salesDocNo, entryDate }
 }
 
 export interface SerialListOptions {
@@ -751,7 +754,7 @@ export async function listSerials(options: SerialListOptions): Promise<{ rows: S
       const key = row.serial_no || row.name
       const history = histories.get(key) ?? []
       const state = deriveSerialState(row, history)
-      const { purchaseDocNo, entryDate } = serialPurchaseInfo(row, history)
+      const { purchaseDocNo, salesDocNo, entryDate } = serialPurchaseInfo(row, history)
       const purchase = purchaseDocNo ? purchaseDocs.get(purchaseDocNo) : undefined
       return {
         ...row,
@@ -760,6 +763,7 @@ export async function listSerials(options: SerialListOptions): Promise<{ rows: S
         stateColor: serialStateColor(state),
         entryDate,
         purchaseDocNo,
+        salesDocNo,
         supplier: purchase?.supplier ?? null,
         supplierName: purchase?.supplier_name ?? null
       }
@@ -776,6 +780,7 @@ export interface SerialDetail {
   stateColor: SerialListRow['stateColor']
   entryDate: string | null
   purchaseDocNo: string | null
+  salesDocNo: string | null
   supplier: string | null
   supplierName: string | null
 }
@@ -787,7 +792,7 @@ export async function getSerialDetail(serialNo: string): Promise<SerialDetail> {
   ])
   const history = historyFor(serial.serial_no || serial.name || serialNo, entries)
   const state = deriveSerialState(serial, history)
-  const { purchaseDocNo, entryDate } = serialPurchaseInfo(serial, history)
+  const { purchaseDocNo, salesDocNo, entryDate } = serialPurchaseInfo(serial, history)
   const purchase = purchaseDocNo ? (await loadPurchaseDocs([purchaseDocNo])).get(purchaseDocNo) : undefined
   return {
     serial,
@@ -797,6 +802,7 @@ export async function getSerialDetail(serialNo: string): Promise<SerialDetail> {
     stateColor: serialStateColor(state),
     entryDate,
     purchaseDocNo,
+    salesDocNo,
     supplier: purchase?.supplier ?? null,
     supplierName: purchase?.supplier_name ?? null
   }
@@ -888,6 +894,7 @@ export function movementSourceRoute(
 ): { name: string; params: Record<string, string> } | null {
   if (!voucherNo) return null
   if (voucherType === 'Purchase Invoice') return { name: 'purchase-record', params: { id: voucherNo } }
+  if (voucherType === 'Sales Invoice') return { name: 'sales-record', params: { id: voucherNo } }
   if (voucherType === 'Stock Reconciliation') {
     return { name: 'inventory-operation', params: { kind: 'reconciliation', id: voucherNo } }
   }

@@ -1,8 +1,16 @@
 # Farzam Next ERP - Changelog
 
-> نسخه توسعهٔ محلی `01.03.00` بر مبنای نسخهٔ `01.02.00` است.
+> نسخه توسعهٔ محلی `01.04.00` بر مبنای نسخهٔ `01.03.00` است.
 
 ---
+
+## [01.04.00] — Simplified Sales and Inventory Serial Integration (2026-12-25)
+
+- **فروش ساده‌شده (`MISSION 07.01`):** افزودن فهرست `/app/sales` (با جدول کامل دسکتاپ بدون اسکرول افقی، بازهٔ زمانی شمسی و تفکیک وضعیت سند و تسویه) و فرم/پروندهٔ `/app/sales/:id` مبتنی بر `Sales Invoice` و `Update Stock`.
+- **فروش ترکیبی و سریال/IMEI:** فروش ردیاب GPS سریال‌دار، کالای عادی، لایسنس غیرانبارشونده و خدمات در یک فاکتور مشترک؛ انتخابگر چندتایی `FzSerialPickerModal` همراه با `SerialBulkInput` و کنترل سریال تکراری بین ردیف‌ها.
+- **مالی، برگشت و اتصال متقابل:** تخفیف ردیف و کل فاکتور، کنترل الگوی تأییدشدهٔ ارزش افزودهٔ ۱۰٪، نمایش پرداخت‌های `Payment Entry`، اسناد انباری، برگشت از فروش استاندارد، چاپ استاندارد و اتصال پروندهٔ سریال انبار به `/app/sales/:id`.
+- **بهبود پوسته:** افزایش سقف عرض بدنهٔ `FarzamAppShell` به `max-w-7xl` برای نمایش بهتر جداول دسکتاپ.
+- **تأیید محلی:** `check.mjs --quick`، `check.mjs --full`، `verify-sales.mjs`، `verify-inventory.mjs`، `verify-items.mjs --mock-only` و تراکنش Rollback واقعی `verify-sales-transaction.py` با موفقیت اجرا شدند.
 
 ## [01.03.00] — Purchasing, Inventory, Serial/IMEI, and Motion Foundation (2026-12-25)
 

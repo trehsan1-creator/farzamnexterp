@@ -247,6 +247,15 @@ function resetFilters() {
                   <div><dt class="text-muted">تاریخ ورود</dt><dd class="text-default">{{ dateText(row.entryDate) }}</dd></div>
                   <div class="col-span-full"><dt class="text-muted">سند خرید</dt><dd class="wrap-anywhere text-default"><bdi dir="ltr">{{ row.purchaseDocNo || '—' }}</bdi></dd></div>
                   <div v-if="row.supplierName || row.supplier" class="col-span-full"><dt class="text-muted">تأمین‌کننده</dt><dd class="wrap-anywhere text-default">{{ row.supplierName || row.supplier }}</dd></div>
+                  <div v-if="row.salesDocNo" class="col-span-full">
+                    <dt class="text-muted">سند فروش</dt>
+                    <dd class="wrap-anywhere text-default">
+                      <RouterLink :to="{ name: 'sales-record', params: { id: row.salesDocNo } }" class="text-primary hover:underline">
+                        <bdi dir="ltr">{{ row.salesDocNo }}</bdi>
+                      </RouterLink>
+                    </dd>
+                  </div>
+                  <div v-if="row.customer" class="col-span-full"><dt class="text-muted">مشتری</dt><dd class="wrap-anywhere text-default">{{ row.customer }}</dd></div>
                 </dl>
                 <div class="mt-auto flex justify-end border-t border-default pt-1.5">
                   <UButton icon="i-lucide-eye" color="neutral" variant="outline" size="sm" class="fz-touch-target"
@@ -296,7 +305,24 @@ function resetFilters() {
               <div><dt class="text-xs text-muted">تاریخ ورود</dt><dd class="text-default">{{ dateText(detail.entryDate) }}</dd></div>
               <div><dt class="text-xs text-muted">سند خرید مرتبط</dt><dd class="text-default"><bdi dir="ltr" class="wrap-anywhere">{{ detail.purchaseDocNo || '—' }}</bdi></dd></div>
               <div><dt class="text-xs text-muted">تأمین‌کننده</dt><dd class="wrap-anywhere text-default">{{ detail.supplierName || detail.supplier || '—' }}</dd></div>
-              <div v-if="detail.serial.customer"><dt class="text-xs text-muted">مشتری</dt><dd class="wrap-anywhere text-default">{{ detail.serial.customer }}</dd></div>
+              <div v-if="detail.salesDocNo">
+                <dt class="text-xs text-muted">سند فروش مرتبط</dt>
+                <dd class="text-default">
+                  <RouterLink :to="{ name: 'sales-record', params: { id: detail.salesDocNo } }"
+                    class="font-medium text-primary hover:underline" @click="detailOpen = false">
+                    <bdi dir="ltr" class="wrap-anywhere">{{ detail.salesDocNo }}</bdi>
+                  </RouterLink>
+                </dd>
+              </div>
+              <div v-if="detail.serial.customer">
+                <dt class="text-xs text-muted">مشتری</dt>
+                <dd class="wrap-anywhere text-default">
+                  <RouterLink :to="{ name: 'customer-record', params: { id: detail.serial.customer } }"
+                    class="font-medium text-primary hover:underline" @click="detailOpen = false">
+                    {{ detail.serial.customer }}
+                  </RouterLink>
+                </dd>
+              </div>
             </dl>
             <div class="space-y-2">
               <h4 class="text-sm font-semibold text-highlighted">تاریخچهٔ گردش</h4>

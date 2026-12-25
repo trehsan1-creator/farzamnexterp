@@ -15,6 +15,7 @@ import { hasCustomerPermission } from '../../services/customerService'
 import { hasItemPermission } from '../../services/itemService'
 import { hasPurchasePermission } from '../../services/purchaseService'
 import { hasInventoryPermission } from '../../services/inventoryService'
+import { hasSalesPermission } from '../../services/salesService'
 import FzSignatureCurve from './FzSignatureCurve.vue'
 import FarzamBrandLockup from './FarzamBrandLockup.vue'
 import FarzamColorModeButton from './FarzamColorModeButton.vue'
@@ -29,6 +30,9 @@ const { isDark, toggleTheme } = useFarzamTheme()
 const title = computed(() => {
   if (route.name === 'purchase-record') {
     return String(route.params.id ?? '') === 'new' ? 'خرید جدید' : 'خرید'
+  }
+  if (route.name === 'sales-record') {
+    return String(route.params.id ?? '') === 'new' ? 'فروش جدید' : 'فاکتور فروش'
   }
   if (route.name === 'inventory-operation') {
     const labels: Record<string, string> = {
@@ -72,10 +76,11 @@ watch(auth.user, async (user, _, onCleanup) => {
   sessionPermissionKeys.value = new Set()
   permissionsPending.value = Boolean(user)
   if (!user) return
-  const doctypes = ['Customer', 'Supplier', 'Item', 'Purchase Invoice', 'Inventory'] as const
+  const doctypes = ['Customer', 'Supplier', 'Item', 'Purchase Invoice', 'Inventory', 'Sales Invoice'] as const
   const allowed = await Promise.all(doctypes.map(doctype => {
     if (doctype === 'Item') return hasItemPermission('read').catch(() => false)
     if (doctype === 'Customer' || doctype === 'Supplier') return hasCustomerPermission(doctype, 'read').catch(() => false)
+    if (doctype === 'Sales Invoice') return hasSalesPermission('read').catch(() => false)
     if (doctype === 'Inventory') {
       return Promise.all([
         hasInventoryPermission('Bin', 'read'),
@@ -99,6 +104,7 @@ const isActive = (item: FarzamNavItem) => route.path === router.resolve(item.to)
   || (item.to.name === 'suppliers' && route.name === 'supplier-record')
   || (item.to.name === 'items' && route.name === 'item-record')
   || (item.to.name === 'purchasing' && route.name === 'purchase-record')
+  || (item.to.name === 'sales' && route.name === 'sales-record')
   || (item.to.name === 'inventory' && ['inventory', 'inventory-item-record', 'inventory-operation'].includes(String(route.name ?? '')))
 
 function closeMobileAndNavigate(to: FarzamNavItem['to']) {
@@ -379,7 +385,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
       </template>
 
       <template #body>
-        <div class="w-full max-w-6xl mx-auto">
+        <div class="w-full max-w-7xl mx-auto">
           <slot />
         </div>
       </template>

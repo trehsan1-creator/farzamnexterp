@@ -69,6 +69,14 @@ export const ACTIVE_NAV_ITEMS: FarzamNavItem[] = [
     icon: 'i-lucide-warehouse',
     permissionKey: 'Inventory',
     description: 'موجودی کالاها، سریال و IMEI، عملیات و گردش انبار و مدیریت انبارها'
+  },
+  {
+    id: 'sales',
+    label: 'فروش‌ها',
+    to: { name: 'sales' },
+    icon: 'i-lucide-receipt',
+    permissionKey: 'Sales Invoice',
+    description: 'فروش مستقیم ردیاب، لایسنس و خدمات، تخفیف، ارزش افزوده و برگشت از فروش'
   }
 ]
 
@@ -93,7 +101,6 @@ export const REFERENCE_NAV_ITEMS: FarzamNavItem[] = [
 export const APPROVED_MODULES_BLUEPRINT: FarzamFutureModuleMeta[] = [
   { id: 'dashboard', label: 'داشبورد', erpnextReference: 'Workspace: Home', phase: 'planned' },
   { id: 'crm', label: 'مشتریان و CRM', erpnextReference: 'Workspace: CRM', phase: 'planned' },
-  { id: 'sales', label: 'فروش', erpnextReference: 'Workspace: Selling', phase: 'planned' },
   { id: 'buying', label: 'خرید', erpnextReference: 'Workspace: Buying', phase: 'planned' },
   { id: 'subscriptions', label: 'اشتراک‌ها', erpnextReference: 'Custom DocType (TBD)', phase: 'planned' },
   { id: 'contracts', label: 'قراردادها', erpnextReference: 'DocType: Contract', phase: 'planned' },
