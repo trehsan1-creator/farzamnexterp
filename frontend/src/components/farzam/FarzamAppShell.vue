@@ -3,46 +3,42 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useMediaQuery } from '@vueuse/core'
 import {
-  ACTIVE_NAV_ITEMS,
-  filterNavByServerPermissions,
   REFERENCE_NAV_ITEMS,
   type FarzamNavItem
 } from '../../config/navigation'
 import { useAuth } from '../../composables/useAuth'
 import { useDialogFocusReturn } from '../../composables/useDialogFocusReturn'
+import { useFarzamShell } from '../../composables/useFarzamShell'
 import { useMobileNavSpace } from '../../composables/useMobileViewport'
 import { useFarzamTheme } from '../../composables/useFarzamTheme'
 import { hasCustomerPermission } from '../../services/customerService'
 import { hasItemPermission } from '../../services/itemService'
+import { hasPurchasePermission } from '../../services/purchaseService'
+import { hasInventoryPermission } from '../../services/inventoryService'
 import FzSignatureCurve from './FzSignatureCurve.vue'
 import FarzamBrandLockup from './FarzamBrandLockup.vue'
 import FarzamColorModeButton from './FarzamColorModeButton.vue'
 import FarzamUserMenu from './FarzamUserMenu.vue'
 
-export interface FarzamAppShellProps {
-  /** Active page title rendered in the minimal topbar */
-  title: string
-  /** Optional quiet subtitle rendered next to or below the page title */
-  subtitle?: string
-  /**
-   * Optional allow-list of permission keys retrieved from Frappe server-side.
-   * When omitted or null, only base shell items without `permissionKey` appear.
-   */
-  allowedPermissionKeys?: ReadonlySet<string> | null
-  /** Optional custom nav override (e.g. embedded preview or specialized section) */
-  navItems?: FarzamNavItem[]
-}
-
-const props = withDefaults(defineProps<FarzamAppShellProps>(), {
-  subtitle: undefined,
-  allowedPermissionKeys: null,
-  navItems: undefined
-})
-
 const route = useRoute()
 const router = useRouter()
 const auth = useAuth()
+const { visibleNavItems, permissionsPending, sessionPermissionKeys } = useFarzamShell()
 const { isDark, toggleTheme } = useFarzamTheme()
+
+const title = computed(() => {
+  if (route.name === 'purchase-record') {
+    return String(route.params.id ?? '') === 'new' ? 'خرید جدید' : 'خرید'
+  }
+  if (route.name === 'inventory-operation') {
+    const labels: Record<string, string> = {
+      receipt: 'ورود کالا', issue: 'خروج کالا', transfer: 'انتقال کالا', reconciliation: 'اصلاح موجودی'
+    }
+    const label = labels[String(route.params.kind ?? '')] ?? 'عملیات انبار'
+    return String(route.params.id ?? '') === 'new' ? `${label} جدید` : label
+  }
+  return typeof route.meta.shellTitle === 'string' ? route.meta.shellTitle : ''
+})
 
 const sidebarOpen = ref(false)
 let sidebarTrigger: HTMLElement | null = null
@@ -69,34 +65,41 @@ function restoreMobileSidebarFocus(event: Event) {
 const sidebarCollapsed = ref(false)
 const commandOpen = ref(false)
 
-const sessionPermissionKeys = ref<ReadonlySet<string>>(new Set())
-const permissionsPending = ref(true)
-watch([auth.user, () => props.allowedPermissionKeys], async ([user, explicitKeys], _, onCleanup) => {
+// Permissions are resolved once per session user; the persistent shell never refetches on route changes.
+watch(auth.user, async (user, _, onCleanup) => {
   let current = true
   onCleanup(() => { current = false })
   sessionPermissionKeys.value = new Set()
-  permissionsPending.value = Boolean(user && !explicitKeys)
-  if (!user || explicitKeys) return
-  const doctypes = ['Customer', 'Supplier', 'Item'] as const
-  const allowed = await Promise.all(doctypes.map(doctype =>
-    doctype === 'Item'
-      ? hasItemPermission('read').catch(() => false)
-      : hasCustomerPermission(doctype, 'read').catch(() => false)
-  ))
+  permissionsPending.value = Boolean(user)
+  if (!user) return
+  const doctypes = ['Customer', 'Supplier', 'Item', 'Purchase Invoice', 'Inventory'] as const
+  const allowed = await Promise.all(doctypes.map(doctype => {
+    if (doctype === 'Item') return hasItemPermission('read').catch(() => false)
+    if (doctype === 'Customer' || doctype === 'Supplier') return hasCustomerPermission(doctype, 'read').catch(() => false)
+    if (doctype === 'Inventory') {
+      return Promise.all([
+        hasInventoryPermission('Bin', 'read'),
+        hasInventoryPermission('Serial No', 'read'),
+        hasInventoryPermission('Stock Entry', 'read'),
+        hasInventoryPermission('Stock Reconciliation', 'read'),
+        hasInventoryPermission('Stock Ledger Entry', 'read'),
+        hasInventoryPermission('Warehouse', 'read')
+      ]).then(results => results.some(Boolean)).catch(() => false)
+    }
+    return hasPurchasePermission('read').catch(() => false)
+  }))
   if (current) {
     sessionPermissionKeys.value = new Set(doctypes.filter((_, index) => allowed[index]))
     permissionsPending.value = false
   }
 }, { immediate: true })
 
-const visibleNavItems = computed(() =>
-  filterNavByServerPermissions(props.navItems ?? ACTIVE_NAV_ITEMS, props.allowedPermissionKeys ?? sessionPermissionKeys.value)
-)
-
 const isActive = (item: FarzamNavItem) => route.path === router.resolve(item.to).path
   || (item.to.name === 'customers' && route.name === 'customer-record')
   || (item.to.name === 'suppliers' && route.name === 'supplier-record')
   || (item.to.name === 'items' && route.name === 'item-record')
+  || (item.to.name === 'purchasing' && route.name === 'purchase-record')
+  || (item.to.name === 'inventory' && ['inventory', 'inventory-item-record', 'inventory-operation'].includes(String(route.name ?? '')))
 
 function closeMobileAndNavigate(to: FarzamNavItem['to']) {
   sidebarOpen.value = false
@@ -263,13 +266,12 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
               :to="item.to"
               data-testid="shell-nav-link"
               class="fz-nav-item min-h-11 flex items-center gap-2.5 text-sm"
-              :class="collapsed ? 'justify-center px-0' : 'px-3'"
               :aria-label="collapsed ? item.label : undefined"
               :aria-current="isActive(item) ? 'page' : undefined"
               @click="sidebarOpen = false"
             >
               <UIcon :name="item.icon" class="size-4 shrink-0 opacity-90" aria-hidden="true" />
-              <span v-if="!collapsed" class="truncate font-medium">{{ item.label }}</span>
+              <span class="fz-nav-label font-medium" :aria-hidden="collapsed ? 'true' : undefined">{{ item.label }}</span>
             </RouterLink>
           </UTooltip>
         </template>
@@ -285,13 +287,12 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
             <RouterLink
               :to="item.to"
               class="fz-nav-item min-h-11 flex items-center gap-2.5 text-sm"
-              :class="collapsed ? 'justify-center px-0' : 'px-3'"
               :aria-label="collapsed ? 'مرجع طراحی فرزام' : undefined"
               style="color: var(--fz-nav-text);"
               @click="sidebarOpen = false"
             >
               <UIcon :name="item.icon" class="size-4 shrink-0 opacity-75" aria-hidden="true" />
-              <span v-if="!collapsed" class="truncate">{{ item.label }}</span>
+              <span class="fz-nav-label" :aria-hidden="collapsed ? 'true' : undefined">Design Playground</span>
             </RouterLink>
           </UTooltip>
         </div>
@@ -349,17 +350,10 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
               <h1 class="sr-only truncate font-semibold text-highlighted sm:not-sr-only">
                 {{ title }}
               </h1>
-              <span
-                v-if="subtitle"
-                class="hidden md:inline text-[12px] text-[var(--ui-text-muted)] truncate"
-              >
-                — {{ subtitle }}
-              </span>
             </div>
           </template>
 
           <template #right>
-            <slot name="header-actions" />
             <UButton
               data-testid="shell-command-btn"
               class="fz-touch-target justify-center"
@@ -386,7 +380,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
 
       <template #body>
         <div class="w-full max-w-6xl mx-auto">
-          <slot :modules="visibleNavItems.filter(item => item.permissionKey)" :permissions-pending="permissionsPending" />
+          <slot />
         </div>
       </template>
     </UDashboardPanel>

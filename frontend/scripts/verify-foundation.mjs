@@ -645,6 +645,11 @@ async function run() {
         body: JSON.stringify({ exc_type: 'PermissionError' })
       })
     })
+    // This synthetic Website User can start a session, but cannot open Desk modules.
+    // Keep permission checks in the fixture so a real Guest response cannot end the test session.
+    await wuPage.route(url => url.pathname === '/api/method/frappe.client.has_permission', route =>
+      route.fulfill({ json: { message: { has_permission: false } } })
+    )
     await wuPage.route('**/__frappe/app', route =>
       route.fulfill({ status: 403, contentType: 'text/html', body: 'Forbidden' })
     )

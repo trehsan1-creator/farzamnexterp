@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onBeforeUnmount, ref } from 'vue'
 import { useRoute } from 'vue-router'
+import { usePreferredReducedMotion } from '@vueuse/core'
 import FzSignatureCurve from '../components/farzam/FzSignatureCurve.vue'
 import FzFinancialTable from '../components/farzam/FzFinancialTable.vue'
 import FzPersianCalendar from '../components/farzam/FzPersianCalendar.vue'
@@ -34,7 +35,10 @@ const { isDark, toggleTheme } = useFarzamTheme()
 const auth = useAuth()
 
 const initial = useRoute().query.view
-const activeSection = ref<SectionId>(initial === 'data' || initial === 'lab' ? initial : 'overview')
+const initialSections: string[] = ['overview', 'colors', 'typography', 'components', 'data', 'brand', 'motion', 'lab']
+const activeSection = ref<SectionId>(
+  typeof initial === 'string' && initialSections.includes(initial) ? initial as SectionId : 'overview'
+)
 const sections = PLAYGROUND_SECTIONS.filter(s => s.id !== 'lab')
 const mobileNav = ref<HTMLElement | null>(null)
 useMobileNavSpace(mobileNav)
@@ -129,11 +133,55 @@ const lastDropdown = ref('')
 
 const mobilePreviewItems = [
   { id: 'overview' as SectionId, label: 'کلی', icon: 'i-lucide-layers' },
-  { id: 'colors' as SectionId, label: 'رنگ', icon: 'i-lucide-palette' },
+  { id: 'motion' as SectionId, label: 'حرکت', icon: 'i-lucide-activity' },
   { id: 'components' as SectionId, label: 'کامپوننت', icon: 'i-lucide-component' },
   { id: 'data' as SectionId, label: 'داده', icon: 'i-lucide-table-2' },
   { id: 'brand' as SectionId, label: 'برند', icon: 'i-lucide-smartphone' }
 ]
+
+const MOTION_TOKENS = [
+  { name: 'Micro — ریزتعامل', token: '--fz-motion-duration-micro', value: '120ms' },
+  { name: 'Control — کنترل‌ها', token: '--fz-motion-duration-control', value: '150ms' },
+  { name: 'Page — گذر صفحه', token: '--fz-motion-duration-page', value: '200ms' },
+  { name: 'Reveal — ظاهر شدن محتوا', token: '--fz-motion-duration-reveal', value: '240ms' },
+  { name: 'Sidebar — سایدبار', token: '--fz-motion-duration-sidebar', value: '240ms' },
+  { name: 'Overlay — کشو و پنجره', token: '--fz-motion-duration-overlay', value: '280ms' }
+]
+const reducedMotion = usePreferredReducedMotion()
+const revealKey = ref(0)
+const loadingDemo = ref(false)
+const loadingDemoKey = ref(0)
+const rowDemo = ref([{ id: 1, label: 'ردیف نمونهٔ ۱' }, { id: 2, label: 'ردیف نمونهٔ ۲' }])
+let nextRowId = 3
+let loadingTimer: ReturnType<typeof setTimeout> | undefined
+
+function replayReveal() {
+  revealKey.value++
+}
+
+function replayLoadingDemo() {
+  if (loadingTimer) clearTimeout(loadingTimer)
+  loadingDemo.value = true
+  loadingDemoKey.value++
+  loadingTimer = setTimeout(() => { loadingDemo.value = false }, 1500)
+}
+
+function addMotionRow() {
+  rowDemo.value.push({ id: nextRowId, label: `ردیف نمونهٔ ${toPersianDigitsSmall(nextRowId)}` })
+  nextRowId++
+}
+
+function removeMotionRow() {
+  rowDemo.value = rowDemo.value.length > 1 ? rowDemo.value.slice(0, -1) : rowDemo.value
+}
+
+function toPersianDigitsSmall(value: number) {
+  return String(value).replace(/\d/g, digit => '۰۱۲۳۴۵۶۷۸۹'[Number(digit)])
+}
+
+onBeforeUnmount(() => {
+  if (loadingTimer) clearTimeout(loadingTimer)
+})
 </script>
 
 <template>
@@ -492,6 +540,108 @@ const mobilePreviewItems = [
               </div>
             </div>
           </section>
+        </section>
+
+        <!-- 6b. MOTION & TRANSITIONS -->
+        <section v-show="activeSection === 'motion'" class="grid gap-4" data-testid="motion-workspace">
+          <UCard>
+            <template #header>
+              <h2 class="font-semibold text-highlighted">توکن‌های Fluid Motion</h2>
+              <p class="mt-1 text-sm text-muted">
+                همهٔ حرکت‌ها با ترنسفورم و شفافیت انجام می‌شوند و با تنظیم کاهش حرکت مرورگر بی‌درنگ غیرفعال می‌شوند.
+              </p>
+            </template>
+            <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              <div v-for="item in MOTION_TOKENS" :key="item.token" class="rounded-fz-panel border border-default bg-[var(--ui-bg-muted)] p-3">
+                <p class="text-sm font-medium text-highlighted">{{ item.name }}</p>
+                <p class="mt-0.5 text-xs font-mono text-muted" dir="ltr">{{ item.token }}</p>
+                <p class="mt-1 text-xs text-muted" dir="ltr">{{ item.value }}</p>
+              </div>
+            </div>
+            <p class="mt-4 text-sm text-muted" role="status" data-testid="motion-reduced-status">
+              وضعیت کاهش حرکت:
+              <strong class="text-highlighted">{{ reducedMotion === 'reduce' ? 'کاهش حرکت فعال است' : 'حالت عادی' }}</strong>
+            </p>
+          </UCard>
+
+          <div class="grid gap-4 lg:grid-cols-2">
+            <UCard>
+              <template #header>
+                <h2 class="font-semibold text-highlighted">ظاهر شدن محتوا (Reveal)</h2>
+                <p class="mt-1 text-sm text-muted">ورود نرم و یک‌بارهٔ سربرگ و بخش‌ها؛ فقط برای گروه‌های کوچک.</p>
+              </template>
+              <div :key="revealKey" class="space-y-2">
+                <div class="fz-reveal rounded-fz-panel border border-default bg-[var(--ui-bg-muted)] p-3 text-sm" data-testid="motion-reveal-item">سربرگ صفحه</div>
+                <div class="fz-reveal rounded-fz-panel border border-default bg-[var(--ui-bg-muted)] p-3 text-sm" style="--fz-reveal-order: 1" data-testid="motion-reveal-item">بخش اطلاعات اصلی</div>
+                <div class="fz-reveal rounded-fz-panel border border-default bg-[var(--ui-bg-muted)] p-3 text-sm" style="--fz-reveal-order: 2" data-testid="motion-reveal-item">بخش عملیات</div>
+              </div>
+              <template #footer>
+                <UButton data-testid="motion-replay-reveal" class="fz-touch-target" color="neutral" variant="outline" @click="replayReveal">پخش دوبارهٔ Reveal</UButton>
+              </template>
+            </UCard>
+
+            <UCard>
+              <template #header>
+                <h2 class="font-semibold text-highlighted">بارگیری با اسکلتون</h2>
+                <p class="mt-1 text-sm text-muted">درخواست‌های سریع بدون پرش؛ درخواست‌های کند اسکلتون هم‌اندازه با تأخیر کوتاه.</p>
+              </template>
+              <div :key="loadingDemoKey" aria-live="polite">
+                <div v-if="loadingDemo" class="grid gap-3" data-testid="motion-loading-skeleton">
+                  <div class="fz-skeleton-delayed grid gap-3" role="status">
+                    <span class="text-sm text-muted">در حال بارگیری نمونه…</span>
+                    <USkeleton class="h-5 w-1/2" />
+                    <USkeleton class="h-20 w-full rounded-fz-panel" />
+                    <USkeleton class="h-20 w-full rounded-fz-panel" />
+                  </div>
+                </div>
+                <div v-else class="grid gap-3" data-testid="motion-loading-content">
+                  <p class="text-sm font-medium text-highlighted">محتوای آماده</p>
+                  <p class="text-sm text-muted">بخش‌های صفحه با اندازهٔ تقریبی مشابه جایگزین می‌شوند تا چیدمان جابه‌جا نشود.</p>
+                  <div class="flex flex-wrap gap-2">
+                    <UBadge color="success" variant="subtle">آماده</UBadge>
+                    <UBadge color="neutral" variant="subtle">بدون پرش چیدمان</UBadge>
+                  </div>
+                </div>
+              </div>
+              <template #footer>
+                <UButton data-testid="motion-replay-loading" class="fz-touch-target" color="neutral" variant="outline" @click="replayLoadingDemo">نمایش حالت بارگیری</UButton>
+              </template>
+            </UCard>
+
+            <UCard>
+              <template #header>
+                <h2 class="font-semibold text-highlighted">افزودن و حذف ردیف‌ها</h2>
+                <p class="mt-1 text-sm text-muted">TransitionGroup برای اقلام خرید؛ بدون کشیدن ارتفاع یا پرش.</p>
+              </template>
+              <TransitionGroup name="fz-row" tag="ul" class="space-y-2" data-testid="motion-row-list">
+                <li v-for="row in rowDemo" :key="row.id"
+                  class="flex items-center justify-between gap-2 rounded-fz-panel border border-default bg-[var(--ui-bg-muted)] px-3 py-2 text-sm">
+                  <span>{{ row.label }}</span>
+                  <UBadge color="neutral" variant="subtle">قلم</UBadge>
+                </li>
+              </TransitionGroup>
+              <template #footer>
+                <div class="flex flex-wrap gap-2">
+                  <UButton data-testid="motion-add-row" class="fz-touch-target" color="neutral" variant="outline" icon="i-lucide-plus" @click="addMotionRow">افزودن ردیف</UButton>
+                  <UButton data-testid="motion-remove-row" class="fz-touch-target" color="neutral" variant="outline" icon="i-lucide-minus" @click="removeMotionRow">حذف ردیف</UButton>
+                </div>
+              </template>
+            </UCard>
+
+            <UCard>
+              <template #header>
+                <h2 class="font-semibold text-highlighted">پنجره‌ها و منوها</h2>
+                <p class="mt-1 text-sm text-muted">هماهنگ با Nuxt UI/Reka؛ قفل فوکوس، Escape و بازگشت فوکوس حفظ می‌شود.</p>
+              </template>
+              <div class="flex flex-wrap gap-2">
+                <UButton data-testid="motion-open-modal" class="fz-touch-target" color="neutral" variant="outline" @click="modalOpen = true">پنجرهٔ نمونه</UButton>
+                <UButton data-testid="motion-open-drawer" class="fz-touch-target" color="neutral" variant="outline" @click="drawerOpen = true">کشوی نمونه</UButton>
+                <UDropdownMenu :items="dropdownItems">
+                  <UButton data-testid="motion-open-menu" class="fz-touch-target" color="neutral" variant="outline" trailing-icon="i-lucide-chevron-down">منوی نمونه</UButton>
+                </UDropdownMenu>
+              </div>
+            </UCard>
+          </div>
         </section>
 
         <!-- 6. BRAND ASSETS & MOBILE SHELL -->

@@ -8,6 +8,7 @@ import ui from '@nuxt/ui/vue-plugin'
 import App from './App.vue'
 import { routes } from './config/routes'
 import { registerSessionExpiredRedirect, sessionRouteGuard } from './composables/useAuth'
+import { saveListScroll } from './composables/useListMemory'
 
 const router = createRouter({
   history: createWebHistory(),
@@ -21,6 +22,10 @@ registerSessionExpiredRedirect(() => {
       query: { reason: 'expired', redirect: router.currentRoute.value.fullPath }
     })
   }
+})
+
+router.beforeEach((_to, from) => {
+  saveListScroll(from.name, document.querySelector<HTMLElement>('.fz-panel-scroll'))
 })
 
 router.beforeEach(sessionRouteGuard)

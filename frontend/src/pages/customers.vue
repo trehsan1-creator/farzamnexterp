@@ -6,9 +6,9 @@ import FzConfirmDialog from '../components/farzam/FzConfirmDialog.vue'
 import FzListActions from '../components/farzam/FzListActions.vue'
 import FzListControls from '../components/farzam/FzListControls.vue'
 import FzViewToggle from '../components/farzam/FzViewToggle.vue'
-import FarzamAppShell from '../components/farzam/FarzamAppShell.vue'
 import CustomerRecord from '../components/customers/CustomerRecord.vue'
 import { useAuth } from '../composables/useAuth'
+import { useListMemory } from '../composables/useListMemory'
 import FzRecordModal from '../components/farzam/FzRecordModal.vue'
 import {
   CUSTOMER_PAGE_SIZE, CUSTOMER_TYPES, customerError, customerGroupLabel, customerTypeLabel, deleteCustomer,
@@ -31,14 +31,19 @@ const view = ref<'table' | 'card'>(desktop.value ? 'table' : 'card')
 const viewChosen = ref(false)
 watch(desktop, value => { if (!viewChosen.value) view.value = value ? 'table' : 'card' })
 watch(view, () => { viewChosen.value = true })
-const search = ref('')
+const {
+  search, type, status, page, rows, hasNext, hasLoaded
+} = useListMemory(listRoute, () => ({
+  search: ref(''),
+  type: ref<CustomerType | 'all'>('all'),
+  status: ref<CustomerStatus>('all'),
+  page: ref(1),
+  rows: ref<Customer[]>([]),
+  hasNext: ref(false),
+  hasLoaded: ref(false)
+}))
 const searchTerm = refDebounced(search, 300)
-const type = ref<CustomerType | 'all'>('all')
-const status = ref<CustomerStatus>('all')
-const page = ref(1)
 const refresh = ref(0)
-const rows = ref<Customer[]>([])
-const hasNext = ref(false)
 const loading = ref(true)
 const listError = ref('')
 const listNotice = ref('')
@@ -107,11 +112,9 @@ watch([auth.user, refresh], async ([user], _, onCleanup) => {
 watch([searchTerm, type, status, page, auth.user, refresh], async ([query, customerType, customerStatus, currentPage, user], _, onCleanup) => {
   let current = true
   onCleanup(() => { current = false })
-  rows.value = []
-  hasNext.value = false
   listError.value = ''
   loading.value = true
-  if (!user) return
+  if (!user) { loading.value = false; return }
   try {
     const list = isSupplier ? listSuppliers : listCustomers
     const result = await list({ search: query, type: customerType, status: customerStatus, page: currentPage })
@@ -125,7 +128,10 @@ watch([searchTerm, type, status, page, auth.user, refresh], async ([query, custo
   } catch (error) {
     if (current) listError.value = customerError(error, `فهرست ${pluralLabel} بارگیری نشد.`)
   } finally {
-    if (current) loading.value = false
+    if (current) {
+      loading.value = false
+      hasLoaded.value = true
+    }
   }
 }, { immediate: true })
 
@@ -176,9 +182,8 @@ async function confirmDelete() {
 </script>
 
 <template>
-  <FarzamAppShell :title="pluralLabel">
-    <div class="space-y-4" :data-testid="`${listRoute}-page`">
-      <header class="fz-heading flex flex-wrap items-end justify-between gap-3">
+  <div class="space-y-4" :data-testid="`${listRoute}-page`">
+      <header class="fz-heading fz-reveal flex flex-wrap items-end justify-between gap-3">
         <h2 class="text-2xl font-bold text-highlighted sm:text-3xl">مدیریت {{ pluralLabel }}</h2>
         <UButton
           v-if="createAllowed"
@@ -188,7 +193,7 @@ async function confirmDelete() {
         >{{ partyLabel }} جدید</UButton>
       </header>
 
-      <UCard :ui="{ body: 'p-0 sm:p-0', header: 'p-3 sm:p-4', footer: 'p-3 sm:px-4' }">
+      <UCard class="fz-reveal" style="--fz-reveal-order: 1" :ui="{ body: 'p-0 sm:p-0', header: 'p-3 sm:p-4', footer: 'p-3 sm:px-4' }">
         <template #header>
           <FzListControls :count="filterCount" @reset="resetAdvancedFilters">
             <template #search>
@@ -216,7 +221,7 @@ async function confirmDelete() {
 
         <div :aria-busy="isUpdating">
           <p v-if="listNotice" role="status" class="px-3 pt-3 text-sm text-success sm:px-4">{{ listNotice }}</p>
-          <div v-if="isUpdating" role="status" class="grid gap-3 p-4">
+          <div v-if="loading && !rows.length && !listError" role="status" class="fz-skeleton-delayed grid gap-3 p-4">
             <span class="text-sm text-muted">در حال بارگیری {{ pluralLabel }}…</span>
             <USkeleton v-for="line in 3" :key="line" class="h-10 w-full rounded-fz-control" />
           </div>
@@ -229,6 +234,7 @@ async function confirmDelete() {
             <UButton v-if="hasFilters" color="neutral" variant="outline" class="fz-touch-target" @click="resetFilters">پاک‌کردن فیلترها</UButton>
           </div>
           <template v-else>
+            <div class="fz-list-refreshing" :class="{ 'is-refreshing': isUpdating && !!rows.length }">
             <UTable
               v-if="view === 'table'" :data="rows" :columns="columns" :data-testid="`${isSupplier ? 'supplier' : 'customer'}-records-table`"
               :ui="{ base: 'w-full min-w-[42rem] table-fixed', th: 'px-4 py-3 text-sm first:w-1/3 last:w-44', td: 'px-4 py-3 text-sm' }"
@@ -283,10 +289,11 @@ async function confirmDelete() {
                 </div>
               </article>
             </div>
+            </div>
           </template>
         </div>
 
-        <template v-if="!isUpdating && rows.length" #footer>
+        <template v-if="rows.length" #footer>
           <nav :aria-label="`صفحه‌بندی ${pluralLabel}`" class="flex flex-wrap items-center justify-between gap-2">
             <span class="text-sm text-muted tabular-nums">ردیف {{ range }}</span>
             <div class="flex items-center gap-2">
@@ -308,5 +315,4 @@ async function confirmDelete() {
       :confirm-label="`حذف ${partyLabel}`" :loading="deleteBusy" :error="deleteError" :error-title="`خطا در حذف ${partyLabel}`"
       @confirm="confirmDelete"
     />
-  </FarzamAppShell>
 </template>

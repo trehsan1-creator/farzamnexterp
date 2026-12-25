@@ -1,8 +1,16 @@
 # Farzam Next ERP - Changelog
 
-> نسخه توسعهٔ محلی `01.02.00` بر مبنای Foundation نسخهٔ `01.01.00-foundation.1` است.
+> نسخه توسعهٔ محلی `01.03.00` بر مبنای نسخهٔ `01.02.00` است.
 
 ---
+
+## [01.03.00] — Purchasing, Inventory, Serial/IMEI, and Motion Foundation (2026-12-25)
+
+- **خرید ساده‌شده (`MISSION 05.02`):** یکپارچه‌سازی خرید در یک فهرست `/app/purchasing` و یک فرم/پرونده `/app/purchasing/:id` مبتنی بر `Purchase Invoice` با `Update Stock`، ارزش افزودهٔ ۱۰٪ تأییدشدهٔ ERPNext، کنترل دکمه‌های مشاهده/ویرایش/حذف در فهرست خریدها و کالاها، و حذف صفحات مستقل سفارش و رسید خرید از رابط اصلی.
+- **تفکیک فرم کالا و خدمت (`MISSION 04.04`):** تنظیم فرم مشترک `ItemRecord.vue` بر اساس `kind` (`product`/`service`)، حذف کامل بخش انبار و سریال از فرم خدمت، و فیلتر گروه‌های معتبر.
+- **سیستم Motion پایه (`MOTION.01`):** پایداری پوستهٔ `FarzamAppShell` بین مسیرها، توکن‌های حرکت، کامپوزابل‌های `useCollapseMotion` / `useFarzamShell` / `useListMemory`، اسکلتون بارگیری `FzRecordSkeleton` و بخش آزمایش حرکت در Playground.
+- **مدیریت انبار و موجودی (`MISSION 06.01`):** افزودن فضای کاری پنج‌بخشی `/app/inventory` (موجودی کالاها، سریال و IMEI، عملیات انبار، گردش کالا، مدیریت انبارها)، پروندهٔ موجودی کالا `/app/inventory/items/:id`، فرم‌های عملیات استاندارد `Stock Entry` و `Stock Reconciliation` در `/app/inventory/operations/:kind/:id`، ثبت گروهی سریال/IMEI مشترک بین خرید و عملیات انبار (`SerialBulkInput.vue`) و نمایش خلاصهٔ موجودی در پروندهٔ کالا.
+- **تأیید محلی:** `node scripts/check.mjs --full`، آزمون‌های مرورگر و تراکنشی Rollback ERPNext با موفقیت اجرا شدند.
 
 ## [01.02.00] — Master Data and UX Foundation (2026-12-24)
 

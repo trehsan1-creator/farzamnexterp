@@ -125,7 +125,7 @@ function backToLogin() {
     <FzSignatureCurve entry />
     <main class="grid min-h-dvh place-items-center px-6 py-6 sm:px-8 sm:py-8">
       <UCard
-        class="fz-entry-card fz-frost w-full max-w-[33rem] divide-y-0 rounded-fz-sheet"
+        class="fz-entry-card fz-frost fz-reveal w-full max-w-[33rem] divide-y-0 rounded-fz-sheet"
         :ui="{ header: 'px-2 pt-3 pb-0 sm:px-[13%] sm:pt-8', body: 'px-2 pt-6 pb-3 sm:px-[13%] sm:pt-7', footer: 'px-2 pt-0 pb-2 sm:px-[9%] sm:pb-6' }"
         data-testid="login-card"
       >

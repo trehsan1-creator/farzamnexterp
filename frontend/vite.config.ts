@@ -13,7 +13,15 @@ export default defineConfig({
         clientBundle: {
           scan: true,
           // Explicit safeguard for icons skipped by static regex scanners (e.g. `type`)
-          icons: ['i-lucide-type', 'i-lucide-users', 'i-lucide-truck', 'i-lucide-package', 'i-lucide-trash', 'i-lucide-layout-grid']
+          icons: [
+            'i-lucide-type', 'i-lucide-palette', 'i-lucide-activity', 'i-lucide-users', 'i-lucide-truck',
+            'i-lucide-package', 'i-lucide-trash', 'i-lucide-layout-grid',
+            'i-lucide-shopping-cart', 'i-lucide-package-check', 'i-lucide-receipt-text',
+            'i-lucide-warehouse', 'i-lucide-boxes', 'i-lucide-scan-barcode', 'i-lucide-arrow-down-up',
+            'i-lucide-history', 'i-lucide-package-plus', 'i-lucide-package-minus', 'i-lucide-arrow-left-right',
+            'i-lucide-clipboard-check', 'i-lucide-undo-2', 'i-lucide-bell-ring',
+            'i-lucide-list-ordered', 'i-lucide-file-text', 'i-lucide-refresh-cw', 'i-lucide-chevron-left'
+          ]
         }
       },
       ui: {

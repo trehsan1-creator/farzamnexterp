@@ -53,6 +53,22 @@ export const ACTIVE_NAV_ITEMS: FarzamNavItem[] = [
     icon: 'i-lucide-package',
     permissionKey: 'Item',
     description: 'فهرست و پروندهٔ کالاها، خدمات و قیمت‌های استاندارد'
+  },
+  {
+    id: 'purchasing',
+    label: 'خریدها',
+    to: { name: 'purchasing' },
+    icon: 'i-lucide-shopping-cart',
+    permissionKey: 'Purchase Invoice',
+    description: 'ثبت و پیگیری خریدها، تأمین‌کننده و ارزش افزوده'
+  },
+  {
+    id: 'inventory',
+    label: 'انبار و موجودی',
+    to: { name: 'inventory' },
+    icon: 'i-lucide-warehouse',
+    permissionKey: 'Inventory',
+    description: 'موجودی کالاها، سریال و IMEI، عملیات و گردش انبار و مدیریت انبارها'
   }
 ]
 
@@ -79,7 +95,6 @@ export const APPROVED_MODULES_BLUEPRINT: FarzamFutureModuleMeta[] = [
   { id: 'crm', label: 'مشتریان و CRM', erpnextReference: 'Workspace: CRM', phase: 'planned' },
   { id: 'sales', label: 'فروش', erpnextReference: 'Workspace: Selling', phase: 'planned' },
   { id: 'buying', label: 'خرید', erpnextReference: 'Workspace: Buying', phase: 'planned' },
-  { id: 'stock', label: 'انبار', erpnextReference: 'Workspace: Stock', phase: 'planned' },
   { id: 'subscriptions', label: 'اشتراک‌ها', erpnextReference: 'Custom DocType (TBD)', phase: 'planned' },
   { id: 'contracts', label: 'قراردادها', erpnextReference: 'DocType: Contract', phase: 'planned' },
   { id: 'accounting', label: 'حسابداری', erpnextReference: 'Workspace: Accounting', phase: 'planned' },

@@ -21,42 +21,96 @@ export const routes: RouteRecordRaw[] = [
     path: '/app',
     name: 'app',
     component: () => import('../pages/app.vue'),
-    meta: { title: 'میز کار | Farzam Next ERP', requiresAuth: true }
+    meta: { title: 'میز کار | Farzam Next ERP', shellTitle: 'میز کار', requiresAuth: true }
   },
   {
     path: '/app/customers',
     name: 'customers',
     component: () => import('../pages/customers.vue'),
-    meta: { title: 'مشتریان | Farzam Next ERP', requiresAuth: true }
+    meta: { title: 'مشتریان | Farzam Next ERP', shellTitle: 'مشتریان', requiresAuth: true }
   },
   {
     path: '/app/customers/:id',
     name: 'customer-record',
     component: () => import('../pages/customer-record.vue'),
-    meta: { title: 'پروندهٔ مشتری | Farzam Next ERP', requiresAuth: true }
+    meta: { title: 'پروندهٔ مشتری | Farzam Next ERP', shellTitle: 'پروندهٔ مشتری', requiresAuth: true }
   },
   {
     path: '/app/suppliers',
     name: 'suppliers',
     component: () => import('../pages/suppliers.vue'),
-    meta: { title: 'تأمین‌کنندگان | Farzam Next ERP', requiresAuth: true }
+    meta: { title: 'تأمین‌کنندگان | Farzam Next ERP', shellTitle: 'تأمین‌کنندگان', requiresAuth: true }
   },
   {
     path: '/app/suppliers/:id',
     name: 'supplier-record',
     component: () => import('../pages/supplier-record.vue'),
-    meta: { title: 'پروندهٔ تأمین‌کننده | Farzam Next ERP', requiresAuth: true }
+    meta: { title: 'پروندهٔ تأمین‌کننده | Farzam Next ERP', shellTitle: 'پروندهٔ تأمین‌کننده', requiresAuth: true }
   },
   {
     path: '/app/items',
     name: 'items',
     component: () => import('../pages/items.vue'),
-    meta: { title: 'کالاها و خدمات | Farzam Next ERP', requiresAuth: true }
+    meta: { title: 'کالاها و خدمات | Farzam Next ERP', shellTitle: 'کالاها و خدمات', requiresAuth: true }
   },
   {
     path: '/app/items/:id',
     name: 'item-record',
     component: () => import('../pages/item-record.vue'),
-    meta: { title: 'پروندهٔ کالا یا خدمت | Farzam Next ERP', requiresAuth: true }
+    meta: { title: 'پروندهٔ کالا یا خدمت | Farzam Next ERP', shellTitle: 'پروندهٔ کالا یا خدمت', requiresAuth: true }
+  },
+  {
+    path: '/app/purchasing',
+    name: 'purchasing',
+    component: () => import('../pages/purchasing.vue'),
+    meta: { title: 'خریدها | Farzam Next ERP', shellTitle: 'خریدها', requiresAuth: true }
+  },
+  {
+    path: '/app/purchasing/orders',
+    redirect: '/app/purchasing'
+  },
+  {
+    path: '/app/purchasing/orders/:id',
+    redirect: '/app/purchasing'
+  },
+  {
+    path: '/app/purchasing/receipts',
+    redirect: '/app/purchasing'
+  },
+  {
+    path: '/app/purchasing/receipts/:id',
+    redirect: '/app/purchasing'
+  },
+  {
+    path: '/app/purchasing/invoices',
+    redirect: '/app/purchasing'
+  },
+  {
+    path: '/app/purchasing/invoices/:id',
+    redirect: to => ({ name: 'purchase-record', params: { id: String(to.params.id) } })
+  },
+  {
+    path: '/app/purchasing/:id',
+    name: 'purchase-record',
+    component: () => import('../pages/purchase-document.vue'),
+    meta: { title: 'خرید | Farzam Next ERP', shellTitle: 'خرید', requiresAuth: true }
+  },
+  {
+    path: '/app/inventory',
+    name: 'inventory',
+    component: () => import('../pages/inventory.vue'),
+    meta: { title: 'انبار و موجودی | Farzam Next ERP', shellTitle: 'انبار و موجودی', requiresAuth: true }
+  },
+  {
+    path: '/app/inventory/items/:id',
+    name: 'inventory-item-record',
+    component: () => import('../pages/inventory-item-record.vue'),
+    meta: { title: 'موجودی کالا | Farzam Next ERP', shellTitle: 'موجودی کالا', requiresAuth: true }
+  },
+  {
+    path: '/app/inventory/operations/:kind/:id',
+    name: 'inventory-operation',
+    component: () => import('../pages/inventory-operation.vue'),
+    meta: { title: 'عملیات انبار | Farzam Next ERP', shellTitle: 'عملیات انبار', requiresAuth: true }
   }
 ]

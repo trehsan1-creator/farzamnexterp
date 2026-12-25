@@ -1,4 +1,4 @@
-export type SectionId = 'overview' | 'colors' | 'typography' | 'components' | 'data' | 'brand' | 'lab'
+export type SectionId = 'overview' | 'colors' | 'typography' | 'components' | 'data' | 'brand' | 'motion' | 'lab'
 
 export interface PlaygroundSection {
   id: SectionId
@@ -43,6 +43,12 @@ export const PLAYGROUND_SECTIONS: PlaygroundSection[] = [
     label: 'دارایی‌های برند',
     description: 'نسخه‌های اصلی لوگو روی سطح روشن و تاریک',
     icon: 'i-lucide-smartphone'
+  },
+  {
+    id: 'motion',
+    label: 'حرکت و انتقال‌ها',
+    description: 'توکن‌های Fluid Motion، نمایش زندهٔ ظاهر شدن محتوا، اسکلتون بارگیری و انتقال ردیف‌ها',
+    icon: 'i-lucide-activity'
   },
   {
     id: 'lab',

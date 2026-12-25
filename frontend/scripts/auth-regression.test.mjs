@@ -784,7 +784,23 @@ test('Named navigation destinations resolve against the application routes', asy
     assert.ok(router.hasRoute(item.to.name))
     assert.equal(router.resolve(item.to).matched.length, 1)
   }
-  assert.deepEqual(ACTIVE_NAV_ITEMS.map(item => router.resolve(item.to).path), ['/app', '/app/customers', '/app/suppliers', '/app/items'])
+  assert.deepEqual(ACTIVE_NAV_ITEMS.map(item => router.resolve(item.to).path), [
+    '/app', '/app/customers', '/app/suppliers', '/app/items', '/app/purchasing', '/app/inventory'
+  ])
+  assert.equal(router.resolve({ name: 'inventory-item-record', params: { id: 'ITEM-1' } }).path, '/app/inventory/items/ITEM-1')
+  assert.equal(
+    router.resolve({ name: 'inventory-operation', params: { kind: 'receipt', id: 'new' } }).path,
+    '/app/inventory/operations/receipt/new'
+  )
+  assert.equal(router.resolve({ name: 'purchase-record', params: { id: 'new' } }).path, '/app/purchasing/new')
+  assert.equal(router.resolve('/app/purchasing/orders').matched[0].redirect, '/app/purchasing')
+  assert.equal(router.resolve('/app/purchasing/orders/TEST-PO').matched[0].redirect, '/app/purchasing')
+  assert.equal(router.resolve('/app/purchasing/receipts').matched[0].redirect, '/app/purchasing')
+  assert.equal(router.resolve('/app/purchasing/receipts/TEST-PR').matched[0].redirect, '/app/purchasing')
+  assert.equal(router.resolve('/app/purchasing/invoices').matched[0].redirect, '/app/purchasing')
+  const invoiceRedirect = router.resolve('/app/purchasing/invoices/TEST-PI').matched[0].redirect
+  assert.equal(typeof invoiceRedirect, 'function')
+  assert.deepEqual(invoiceRedirect({ params: { id: 'TEST-PI' } }), { name: 'purchase-record', params: { id: 'TEST-PI' } })
   assert.deepEqual(REFERENCE_NAV_ITEMS.map(item => router.resolve(item.to).path), ['/'])
   assert.equal(router.resolve({ name: 'login' }).path, '/login')
   assert.equal(router.resolve('/playground').matched[0].redirect, '/')
@@ -796,6 +812,10 @@ test('Named navigation destinations resolve against the application routes', asy
   assert.deepEqual(filterNavByServerPermissions(ACTIVE_NAV_ITEMS, new Set(['Customer'])), ACTIVE_NAV_ITEMS.slice(0, 2))
   assert.deepEqual(filterNavByServerPermissions(ACTIVE_NAV_ITEMS, new Set(['Supplier'])), [ACTIVE_NAV_ITEMS[0], ACTIVE_NAV_ITEMS[2]])
   assert.deepEqual(filterNavByServerPermissions(ACTIVE_NAV_ITEMS, new Set(['Item'])), [ACTIVE_NAV_ITEMS[0], ACTIVE_NAV_ITEMS[3]])
+  assert.deepEqual(filterNavByServerPermissions(ACTIVE_NAV_ITEMS, new Set(['Purchase Invoice'])).map(item => item.id),
+    ['workspace', 'purchasing'])
+  assert.deepEqual(filterNavByServerPermissions(ACTIVE_NAV_ITEMS, new Set(['Purchase Order', 'Purchase Receipt'])).map(item => item.id),
+    ['workspace'])
   assert.deepEqual(filterNavByServerPermissions([protectedItem], new Set(['example'])), [protectedItem])
 })
 

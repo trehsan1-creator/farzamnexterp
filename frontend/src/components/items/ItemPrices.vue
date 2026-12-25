@@ -17,7 +17,7 @@ import {
 } from '../../services/itemService'
 import { formatJalaliDate, toPersianDigits } from '../../utils/localization'
 
-const props = defineProps<{ item: Item }>()
+const props = withDefaults(defineProps<{ item: Item, noun?: string }>(), { noun: 'کالا یا خدمت' })
 const emit = defineEmits<{ busy: [saving: boolean] }>()
 
 const permissions = reactive({ read: false, create: false, write: false, loaded: false })
@@ -252,7 +252,7 @@ async function submit() {
           <UAlert role="alert" title="خطا در بارگیری قیمت‌ها" :description="listError" color="error" variant="subtle" />
           <UButton color="neutral" variant="outline" class="fz-touch-target" @click="refresh++">تلاش دوباره</UButton>
         </div>
-        <p v-else-if="!prices.length" role="status" class="text-sm text-muted">هنوز قیمتی برای این کالا ثبت نشده است.</p>
+        <p v-else-if="!prices.length" role="status" class="text-sm text-muted">هنوز قیمتی برای این {{ props.noun }} ثبت نشده است.</p>
         <ul v-else class="grid gap-3 xl:grid-cols-2" aria-label="فهرست قیمت‌های استاندارد">
           <li
             v-for="price in prices" :key="price.name" data-testid="item-price-row"
@@ -302,7 +302,7 @@ async function submit() {
       </div>
 
       <FzRecordModal v-slot="{ cancel }" v-model:open="editorOpen" :dirty="dirty" :saving="saving"
-        :title="prior ? 'ویرایش قیمت' : 'افزودن قیمت'" description="قیمت استاندارد این کالا یا خدمت را ثبت کنید.">
+        :title="prior ? 'ویرایش قیمت' : 'افزودن قیمت'" :description="`قیمت استاندارد این ${props.noun} را ثبت کنید.`">
         <UForm :state="form" :validate="validate" class="fz-record-form" @submit="submit" @error="focusFormError">
           <div class="fz-form-fields">
             <fieldset :disabled="saving" class="grid min-w-0 gap-3 sm:grid-cols-2">

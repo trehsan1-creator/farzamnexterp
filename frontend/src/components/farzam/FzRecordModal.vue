@@ -6,6 +6,7 @@ const props = defineProps<{
   title: string
   description: string
   wide?: boolean
+  fluid?: boolean
   inline?: boolean
   dirty: boolean
   saving: boolean
@@ -24,7 +25,7 @@ function requestClose() {
     :dismissible="!saving && !dirty"
     :content="{ onCloseAutoFocus: restoreFocus }"
     :ui="{
-      content: wide ? 'fz-record-modal fz-viewport-dialog sm:max-w-2xl' : 'fz-record-modal fz-viewport-dialog sm:max-w-xl',
+      content: fluid ? 'fz-record-modal fz-viewport-dialog sm:max-w-5xl' : wide ? 'fz-record-modal fz-viewport-dialog sm:max-w-2xl' : 'fz-record-modal fz-viewport-dialog sm:max-w-xl',
       header: 'shrink-0 px-4 py-3 sm:px-5 sm:py-4',
       body: 'flex min-h-0 flex-col overflow-hidden p-0 sm:p-0'
     }"

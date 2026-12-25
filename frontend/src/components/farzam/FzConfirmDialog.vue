@@ -9,12 +9,14 @@ const props = withDefaults(defineProps<{
   loading?: boolean
   error?: string
   errorTitle?: string
+  confirmColor?: 'error' | 'primary'
 }>(), {
   confirmLabel: 'حذف',
   cancelLabel: 'انصراف',
   loading: false,
   error: '',
-  errorTitle: 'خطا در انجام عملیات'
+  errorTitle: 'خطا در انجام عملیات',
+  confirmColor: 'error'
 })
 const open = defineModel<boolean>('open', { required: true })
 defineEmits<{ confirm: [] }>()
@@ -47,7 +49,7 @@ function requestClose() {
     </template>
     <template #footer>
       <div class="flex w-full flex-wrap items-center justify-end gap-2">
-        <UButton color="error" class="fz-touch-target" :loading="loading" :disabled="loading" @click="$emit('confirm')">
+        <UButton :color="confirmColor" class="fz-touch-target" :loading="loading" :disabled="loading" @click="$emit('confirm')">
           {{ confirmLabel }}
         </UButton>
         <UButton color="neutral" variant="outline" class="fz-touch-target" :disabled="loading" @click="requestClose">

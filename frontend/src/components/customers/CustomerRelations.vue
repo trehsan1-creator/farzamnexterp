@@ -218,8 +218,9 @@ async function submit(kind: Kind) {
   <div class="grid gap-3 sm:grid-cols-2">
     <p v-if="notice" role="status" class="text-sm text-success sm:col-span-2">{{ notice }}</p>
     <FzRecordSection
-      v-for="section in sections" :id="`customer-related-${section.kind}`" :key="section.kind"
-      :title="section.title" :icon="section.icon" tabindex="-1" class="flex flex-col"
+      v-for="(section, index) in sections" :id="`customer-related-${section.kind}`" :key="section.kind"
+      :title="section.title" :icon="section.icon" tabindex="-1" class="fz-reveal flex flex-col"
+      :style="{ '--fz-reveal-order': index + 2 }"
     >
       <template #actions>
         <UButton
@@ -228,7 +229,11 @@ async function submit(kind: Kind) {
           @click="openEditor(section.kind)"
         >{{ section.add }}</UButton>
       </template>
-      <p v-if="section.list.loading" role="status" class="text-sm text-muted">در حال بارگیری…</p>
+      <div v-if="section.list.loading" role="status" class="fz-skeleton-delayed grid gap-2">
+        <span class="text-sm text-muted">در حال بارگیری…</span>
+        <USkeleton class="h-4 w-2/3" />
+        <USkeleton class="h-4 w-1/2" />
+      </div>
       <div v-else-if="section.list.error" class="space-y-2">
         <p role="alert" class="text-sm text-error">{{ section.list.error }}</p>
         <UButton color="neutral" variant="outline" class="fz-touch-target" @click="reload[section.kind]++">تلاش دوباره</UButton>

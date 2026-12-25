@@ -134,6 +134,7 @@ async function mockApi(context, options = {}) {
   const unexpected = []
   let listFailure = options.listFailure ?? 0
   let failWrite = false
+  let deleteFailure = ''
   let serial = 0
 
   const fail = (route, status, excType) => route.fulfill({ status, json: { exc_type: excType } })
@@ -173,8 +174,25 @@ async function mockApi(context, options = {}) {
     if (url.pathname === '/api/method/frappe.client.get_list' && method === 'POST' && !url.search) {
       assert.equal(request.headers()['x-frappe-csrf-token'], csrf)
       const body = request.postDataJSON()
-      assert.equal(body.doctype, 'Item')
       const { fields, filters = [], or_filters: orFilters = [], limit_start: start, limit_page_length: limit } = body
+      if (body.doctype === 'Bin') {
+        const bins = [
+          { item_code: 'ITEM-SAMPLE-01', warehouse: 'Stores - AFC', actual_qty: 2, stock_uom: 'Nos', stock_value: 20000000 }
+        ]
+        const data = bins.filter(record => matchesFilters(record, filters))
+        return route.fulfill({ json: { message: data } })
+      }
+      if (body.doctype === 'Warehouse') {
+        const company = filters.find(filter => filter[0] === 'company')?.[2]
+        const rows = (company ? warehousesByCompany[company] ?? [] : Object.values(warehousesByCompany).flat())
+          .map(name => ({ name, company: company || 'Ati farzam Co.' }))
+        return route.fulfill({ json: { message: rows } })
+      }
+      if (body.doctype === 'Company') {
+        if (options.companyFailure) return fail(route, 403, 'PermissionError')
+        return route.fulfill({ json: { message: Object.keys(warehousesByCompany).map(name => ({ name })) } })
+      }
+      assert.equal(body.doctype, 'Item')
       queries.push({ doctype: 'Item', filters, orFilters, start, limit })
       const data = items
         .filter(record => matchesFilters(record, filters) && (!orFilters.length || orFilters.some(([key, op, term]) => {
@@ -263,12 +281,27 @@ async function mockApi(context, options = {}) {
       unexpected.push(`${doctype} ${name ?? 'list'}`)
       return route.abort()
     }
-    if (!['POST', 'PUT'].includes(method) || request.headers()['x-frappe-csrf-token'] !== csrf) {
+    if (!['POST', 'PUT', 'DELETE'].includes(method) || request.headers()['x-frappe-csrf-token'] !== csrf) {
       unexpected.push(`${method} ${url.pathname}`)
       return route.abort()
     }
-    const body = request.postDataJSON()
-    writes.push({ doctype, method, name, body })
+    const body = method === 'DELETE' ? undefined : request.postDataJSON()
+    writes.push({ doctype, method, name, body, csrf: request.headers()['x-frappe-csrf-token'] })
+    if (method === 'DELETE') {
+      if (doctype === 'Item' && name) {
+        if (deleteFailure) {
+          const excType = deleteFailure
+          deleteFailure = ''
+          return fail(route, excType === 'PermissionError' ? 403 : 417, excType)
+        }
+        const index = items.findIndex(row => row.name === name)
+        if (index < 0) return fail(route, 404, 'DoesNotExistError')
+        items.splice(index, 1)
+        return route.fulfill({ status: 202, json: 'ok' })
+      }
+      unexpected.push(`${method} ${doctype} ${name ?? ''}`)
+      return route.abort()
+    }
     if (failWrite) {
       const status = failWrite
       failWrite = false
@@ -334,7 +367,8 @@ async function mockApi(context, options = {}) {
   })
   return {
     writes, queries, reads, mediaRequests, unexpected,
-    failNextWrite: (status = 417) => { failWrite = status }
+    failNextWrite: (status = 417) => { failWrite = status },
+    failNextDelete: (excType = 'LinkExistsError') => { deleteFailure = excType }
   }
 }
 
@@ -380,24 +414,27 @@ async function expectedAmounts(page) {
   )
 }
 
-async function verifyWrites(page, api) {
+async function verifyWrites(page, api, width, theme) {
   const editor = page.getByRole('dialog')
   const recordPage = () => page.getByTestId('item-record-page')
 
-  // Stock item create: validation, purchase/sales flags, conditional fields, real public image and server error recovery.
+  // Product create: product-only title/labels/groups, validation, conditional stock fields, image and error recovery.
   await page.getByRole('button', { name: 'کالای جدید', exact: true }).click()
-  let dialog = page.getByRole('dialog')
-  await dialog.getByRole('textbox', { name: 'کد کالا یا خدمت' }).waitFor()
-  await dialog.getByRole('button', { name: 'ثبت کالا یا خدمت', exact: true }).click()
-  await dialog.getByText('کد کالا یا خدمت را وارد کنید.', { exact: true }).waitFor()
+  let dialog = page.getByRole('dialog', { name: 'ثبت کالای جدید' })
+  await dialog.getByRole('textbox', { name: 'کد کالا' }).waitFor()
+  assert.equal(await dialog.getByRole('textbox', { name: 'نام کالا' }).count(), 1)
+  assert.equal(await dialog.getByRole('combobox', { name: 'گروه کالا' }).count(), 1)
+  await dialog.getByRole('button', { name: 'ثبت کالا', exact: true }).click()
+  await dialog.getByText('کد کالا را وارد کنید.', { exact: true }).waitFor()
   assert.equal(api.writes.length, 0)
   assert.equal(await dialog.getByRole('checkbox', { name: 'کالای انبارشونده' }).isChecked(), true)
   assert.equal(await dialog.getByRole('checkbox', { name: 'قابل خرید' }).isChecked(), true)
   assert.equal(await dialog.getByRole('checkbox', { name: 'قابل فروش' }).isChecked(), true)
 
-  await dialog.getByRole('textbox', { name: 'کد کالا یا خدمت' }).fill('GPS-NEW-100')
-  await dialog.getByRole('textbox', { name: 'نام کالا یا خدمت' }).fill('ردیاب GPS جدید')
-  await dialog.getByRole('combobox', { name: 'گروه کالا یا خدمت' }).click()
+  await dialog.getByRole('textbox', { name: 'کد کالا' }).fill('GPS-NEW-100')
+  await dialog.getByRole('textbox', { name: 'نام کالا' }).fill('ردیاب GPS جدید')
+  await dialog.getByRole('combobox', { name: 'گروه کالا' }).click()
+  assert.equal(await page.getByRole('option', { name: 'خدمات', exact: true }).count(), 0)
   await page.getByRole('option', { name: 'محصولات', exact: true }).click()
   await dialog.getByRole('combobox', { name: 'واحد اندازه‌گیری' }).click()
   await page.getByRole('option', { name: 'عدد', exact: true }).click()
@@ -408,15 +445,15 @@ async function verifyWrites(page, api) {
   await dialog.getByRole('button', { name: 'اطلاعات اختیاری' }).click()
   await dialog.getByRole('textbox', { name: 'نشانی تصویر محلی' }).fill('https://evil.example/x.png')
   await dialog.getByRole('textbox', { name: 'شرح', exact: true }).fill('ردیاب آزمایشی با گارانتی')
-  await dialog.getByRole('button', { name: 'ثبت کالا یا خدمت', exact: true }).click()
+  await dialog.getByRole('button', { name: 'ثبت کالا', exact: true }).click()
   await dialog.getByText('نشانی تصویر باید یک مسیر محلی امن با /files/ یا /private/files/ باشد.', { exact: true }).waitFor()
   assert.equal(api.writes.length, 0)
   await dialog.getByRole('textbox', { name: 'نشانی تصویر محلی' }).fill(publicImage)
   api.failNextWrite(417)
-  await dialog.getByRole('button', { name: 'ثبت کالا یا خدمت', exact: true }).click()
-  await dialog.getByText('خطا در ذخیرهٔ کالا یا خدمت', { exact: true }).waitFor()
-  assert.equal(await dialog.getByRole('textbox', { name: 'نام کالا یا خدمت' }).inputValue(), 'ردیاب GPS جدید')
-  await dialog.getByRole('button', { name: 'ثبت کالا یا خدمت', exact: true }).click()
+  await dialog.getByRole('button', { name: 'ثبت کالا', exact: true }).click()
+  await dialog.getByText('خطا در ذخیرهٔ کالا', { exact: true }).waitFor()
+  assert.equal(await dialog.getByRole('textbox', { name: 'نام کالا' }).inputValue(), 'ردیاب GPS جدید')
+  await dialog.getByRole('button', { name: 'ثبت کالا', exact: true }).click()
   await page.waitForURL(BASE + ROUTE + '/GPS-NEW-100')
   await recordPage().getByRole('heading', { name: 'مشخصات پایه' }).waitFor()
   const createWrite = api.writes.at(-1)
@@ -433,10 +470,10 @@ async function verifyWrites(page, api) {
   assert.equal(await imageLoaded(createdImage), true)
 
   // Edit conditional stock fields and purchase/sales flags, save revision and item defaults.
-  await recordPage().getByRole('button', { name: 'ویرایش کالا یا خدمت', exact: true }).click()
-  const nameInput = editor.getByRole('textbox', { name: 'نام کالا یا خدمت' })
+  await recordPage().getByRole('button', { name: 'ویرایش کالا', exact: true }).click()
+  const nameInput = editor.getByRole('textbox', { name: 'نام کالا' })
   await nameInput.waitFor()
-  const codeInput = editor.getByRole('textbox', { name: 'کد کالا یا خدمت' })
+  const codeInput = editor.getByRole('textbox', { name: 'کد کالا' })
   assert.equal(await codeInput.isDisabled(), true)
   assert.equal(await codeInput.inputValue(), 'GPS-NEW-100')
   await editor.getByRole('textbox', { name: 'شرح', exact: true }).waitFor()
@@ -447,7 +484,7 @@ async function verifyWrites(page, api) {
   await editor.getByRole('checkbox', { name: 'قابل خرید' }).uncheck()
   await nameInput.fill('ردیاب GPS ویرایش‌شده')
   await editor.getByRole('button', { name: 'ذخیرهٔ تغییرات', exact: true }).click()
-  await recordPage().getByText('تغییرات کالا یا خدمت ذخیره شد.', { exact: true }).waitFor()
+  await recordPage().getByText('تغییرات کالا ذخیره شد.', { exact: true }).waitFor()
   const serviceEdit = api.writes.at(-1)
   assert.equal(serviceEdit.method, 'PUT')
   assert.equal(serviceEdit.name, 'GPS-NEW-100')
@@ -462,11 +499,13 @@ async function verifyWrites(page, api) {
   assert.ok(!('description' in serviceEdit.body))
   assert.ok(!('item_defaults' in serviceEdit.body))
   await recordPage().getByRole('heading', { name: 'مشخصات پایه' }).waitFor()
+  await recordPage().getByText('کالا', { exact: true }).first().waitFor()
   await recordPage().getByText('غیرانبارشونده', { exact: true }).first().waitFor()
   await recordPage().locator('dl div').filter({ hasText: 'قابل خرید' }).getByText('خیر', { exact: true }).waitFor()
   await recordPage().locator('dl div').filter({ hasText: 'قابل فروش' }).getByText('بله', { exact: true }).waitFor()
+  await shot(page, 'product-nonstock-record', width, theme)
 
-  await recordPage().getByRole('button', { name: 'ویرایش کالا یا خدمت', exact: true }).click()
+  await recordPage().getByRole('button', { name: 'ویرایش کالا', exact: true }).click()
   await nameInput.waitFor()
   assert.equal(await editor.getByRole('checkbox', { name: 'کالای انبارشونده' }).isChecked(), false)
   assert.equal(await editor.getByRole('checkbox', { name: 'قابل خرید' }).isChecked(), false)
@@ -478,7 +517,7 @@ async function verifyWrites(page, api) {
   await editor.getByRole('textbox', { name: 'الگوی شماره سریال' }).fill('GPS2-.####')
   await editor.getByRole('checkbox', { name: 'قابل خرید' }).check()
   await editor.getByRole('button', { name: 'ذخیرهٔ تغییرات', exact: true }).click()
-  await recordPage().getByText('تغییرات کالا یا خدمت ذخیره شد.', { exact: true }).waitFor()
+  await recordPage().getByText('تغییرات کالا ذخیره شد.', { exact: true }).waitFor()
   const stockAgain = api.writes.at(-1)
   assert.equal(stockAgain.body.is_stock_item, 1)
   assert.equal(stockAgain.body.is_purchase_item, 1)
@@ -488,24 +527,30 @@ async function verifyWrites(page, api) {
   assert.deepEqual(stockAgain.body.item_defaults, [{ company: 'Ati farzam Co.', default_warehouse: 'Finished Goods - AFC' }])
   await recordPage().getByText('Ati farzam Co.: Finished Goods - AFC', { exact: true }).waitFor()
 
-  // Quick non-stock service create: type is derived from stock flag, not labeled "service".
+  // Service create: dedicated title/labels/group choices, no stock/warehouse/serial fields, always non-stock payload.
   await recordPage().getByRole('link', { name: 'فهرست کالاها و خدمات', exact: true }).click()
   await page.getByTestId('items-page').getByRole('heading', { name: 'مدیریت کالاها و خدمات' }).waitFor()
   await page.getByRole('button', { name: 'خدمت جدید', exact: true }).click()
-  dialog = page.getByRole('dialog')
-  await dialog.getByRole('textbox', { name: 'کد کالا یا خدمت' }).waitFor()
-  assert.equal(await dialog.getByRole('checkbox', { name: 'کالای انبارشونده' }).isChecked(), false)
-  assert.equal(await dialog.getByRole('checkbox', { name: 'قابل خرید' }).isChecked(), true)
-  assert.equal(await dialog.getByRole('checkbox', { name: 'قابل فروش' }).isChecked(), true)
+  dialog = page.getByRole('dialog', { name: 'ثبت خدمت جدید' })
+  await dialog.getByRole('textbox', { name: 'کد خدمت' }).waitFor()
+  assert.equal(await dialog.getByRole('textbox', { name: 'نام خدمت' }).count(), 1)
+  assert.equal(await dialog.getByRole('combobox', { name: 'گروه خدمت' }).count(), 1)
+  assert.equal(await dialog.getByRole('checkbox', { name: 'کالای انبارشونده' }).count(), 0)
+  assert.equal(await dialog.getByTestId('item-stock-section').count(), 0)
   assert.equal(await dialog.getByRole('combobox', { name: 'انبار پیش‌فرض' }).count(), 0)
   assert.equal(await dialog.getByRole('checkbox', { name: 'دارای شماره سریال' }).count(), 0)
-  await dialog.getByRole('textbox', { name: 'کد کالا یا خدمت' }).fill('SRV-NEW-10')
-  await dialog.getByRole('textbox', { name: 'نام کالا یا خدمت' }).fill('خدمت پشتیبانی جدید')
-  await dialog.getByRole('combobox', { name: 'گروه کالا یا خدمت' }).click()
+  assert.equal(await dialog.getByRole('checkbox', { name: 'قابل خرید' }).isChecked(), true)
+  assert.equal(await dialog.getByRole('checkbox', { name: 'قابل فروش' }).isChecked(), true)
+  await dialog.getByRole('combobox', { name: 'گروه خدمت' }).click()
+  assert.equal(await page.getByRole('option', { name: 'محصولات', exact: true }).count(), 0)
+  assert.equal(await page.getByRole('option', { name: 'خدمات', exact: true }).count(), 1)
   await page.getByRole('option', { name: 'خدمات', exact: true }).click()
+  await dialog.getByRole('textbox', { name: 'کد خدمت' }).fill('SRV-NEW-10')
+  await dialog.getByRole('textbox', { name: 'نام خدمت' }).fill('خدمت پشتیبانی جدید')
   await dialog.getByRole('combobox', { name: 'واحد اندازه‌گیری' }).click()
   await page.getByRole('option', { name: 'ساعت', exact: true }).click()
-  await dialog.getByRole('button', { name: 'ثبت کالا یا خدمت', exact: true }).click()
+  await shot(page, 'service-form', width, theme)
+  await dialog.getByRole('button', { name: 'ثبت خدمت', exact: true }).click()
   await page.waitForURL(BASE + ROUTE + '/SRV-NEW-10')
   await recordPage().getByRole('heading', { name: 'مشخصات پایه' }).waitFor()
   const serviceCreate = api.writes.at(-1)
@@ -514,11 +559,38 @@ async function verifyWrites(page, api) {
     disabled: 0, is_stock_item: 0, is_purchase_item: 1, is_sales_item: 1, has_serial_no: 0,
     serial_no_series: null, description: ''
   })
-  await recordPage().getByText('غیرانبارشونده', { exact: true }).first().waitFor()
-  await recordPage().getByRole('button', { name: 'ویرایش کالا یا خدمت', exact: true }).waitFor()
+  await recordPage().getByText('خدمت', { exact: true }).first().waitFor()
+  assert.equal(await recordPage().getByText('غیرانبارشونده', { exact: true }).count(), 0)
+  await recordPage().getByRole('heading', { name: 'خرید و فروش', exact: true }).waitFor()
+  assert.equal(await recordPage().getByText('شماره سریال', { exact: true }).count(), 0)
+  assert.equal(await recordPage().getByText('انبار پیش‌فرض', { exact: true }).count(), 0)
+  await recordPage().getByRole('button', { name: 'ویرایش خدمت', exact: true }).waitFor()
+  await shot(page, 'service-record', width, theme)
+
+  // Service edit keeps service labels and never exposes or sends stock, serial or warehouse fields.
+  await recordPage().getByRole('button', { name: 'ویرایش خدمت', exact: true }).click()
+  const serviceEditor = page.getByRole('dialog', { name: 'ویرایش خدمت' })
+  const serviceName = serviceEditor.getByRole('textbox', { name: 'نام خدمت' })
+  await serviceName.waitFor()
+  assert.equal(await serviceEditor.getByRole('textbox', { name: 'کد خدمت' }).isDisabled(), true)
+  assert.equal(await serviceEditor.getByRole('checkbox', { name: 'کالای انبارشونده' }).count(), 0)
+  assert.equal(await serviceEditor.getByTestId('item-stock-section').count(), 0)
+  await serviceName.fill('خدمت پشتیبانی ویرایش‌شده')
+  await serviceEditor.getByRole('button', { name: 'ذخیرهٔ تغییرات', exact: true }).click()
+  await recordPage().getByText('تغییرات خدمت ذخیره شد.', { exact: true }).waitFor()
+  const serviceUpdate = api.writes.at(-1)
+  assert.equal(serviceUpdate.method, 'PUT')
+  assert.equal(serviceUpdate.name, 'SRV-NEW-10')
+  assert.equal(serviceUpdate.body.item_name, 'خدمت پشتیبانی ویرایش‌شده')
+  assert.equal(serviceUpdate.body.item_group, 'Services')
+  assert.equal(serviceUpdate.body.is_stock_item, 0)
+  assert.equal(serviceUpdate.body.has_serial_no, 0)
+  assert.equal(serviceUpdate.body.serial_no_series, null)
+  assert.ok(!('item_code' in serviceUpdate.body))
+  assert.ok(!('item_defaults' in serviceUpdate.body))
 
   // Item Price management: IRR-only options, exact fractional toman-to-rial conversion, duplicate error and edit.
-  await recordPage().getByText('هنوز قیمتی برای این کالا ثبت نشده است.', { exact: true }).waitFor()
+  await recordPage().getByText('هنوز قیمتی برای این خدمت ثبت نشده است.', { exact: true }).waitFor()
   await recordPage().getByRole('button', { name: 'افزودن قیمت', exact: true }).click()
   await editor.getByRole('heading', { name: 'افزودن قیمت', exact: true }).waitFor()
   await editor.getByRole('button', { name: 'ذخیرهٔ قیمت', exact: true }).click()
@@ -631,8 +703,8 @@ async function verifyWrites(page, api) {
   const detailImage = recordPage().locator('img[alt="ردیاب GPS مدل آفتاب"]')
   await detailImage.waitFor()
   assert.equal(await imageLoaded(detailImage), true)
-  await recordPage().getByRole('button', { name: 'ویرایش کالا یا خدمت', exact: true }).click()
-  await editor.getByRole('textbox', { name: 'نام کالا یا خدمت' }).waitFor()
+  await recordPage().getByRole('button', { name: 'ویرایش کالا', exact: true }).click()
+  await editor.getByRole('textbox', { name: 'نام کالا' }).waitFor()
   assert.equal(await editor.getByRole('textbox', { name: 'نشانی تصویر محلی' }).inputValue(), publicImage)
   assert.equal(await editor.getByRole('checkbox', { name: 'قابل خرید' }).isChecked(), true)
   assert.equal(await editor.getByRole('checkbox', { name: 'قابل فروش' }).isChecked(), true)
@@ -640,7 +712,7 @@ async function verifyWrites(page, api) {
   await page.getByRole('option', { name: 'Finished Goods - AFC', exact: true }).click()
   await editor.getByRole('checkbox', { name: 'قابل فروش' }).uncheck()
   await editor.getByRole('button', { name: 'ذخیرهٔ تغییرات', exact: true }).click()
-  await recordPage().getByText('تغییرات کالا یا خدمت ذخیره شد.', { exact: true }).waitFor()
+  await recordPage().getByText('تغییرات کالا ذخیره شد.', { exact: true }).waitFor()
   const preserved = api.writes.at(-1)
   assert.equal(preserved.method, 'PUT')
   assert.equal(preserved.name, 'ITEM-SAMPLE-01')
@@ -683,6 +755,9 @@ async function verifyReadStates(browser) {
     await page.getByRole('button', { name: 'تلاش دوباره', exact: true }).click()
     await page.getByText('ردیاب GPS مدل آفتاب', { exact: true }).filter({ visible: true }).waitFor()
     assert.equal(await page.getByRole('button', { name: 'کالای جدید', exact: true }).count(), 0)
+    assert.ok(await page.locator('table').getByRole('link', { name: /^مشاهده (کالا|خدمت)/ }).count() >= 1)
+    assert.equal(await page.locator('table').getByRole('link', { name: /^ویرایش (کالا|خدمت)/ }).count(), 0)
+    assert.equal(await page.locator('table').getByRole('button', { name: /^حذف (کالا|خدمت)/ }).count(), 0)
 
     await page.getByRole('button', { name: 'صفحهٔ بعد', exact: true }).click()
     await page.getByText('ردیف ۲۱ تا ۲۷', { exact: true }).waitFor()
@@ -726,7 +801,9 @@ async function verifyReadStates(browser) {
     const privateImg = record.locator('img[alt="لایسنس نرم‌افزار ردیابی سالانه"]')
     await privateImg.waitFor()
     assert.equal(await imageLoaded(privateImg), true)
-    await record.getByText('غیرانبارشونده', { exact: true }).waitFor()
+    await record.getByText('خدمت', { exact: true }).waitFor()
+    assert.equal(await record.getByText('غیرانبارشونده', { exact: true }).count(), 0)
+    await record.getByRole('heading', { name: 'خرید و فروش', exact: true }).waitFor()
     await record.locator('dl div').filter({ hasText: 'واحد اندازه‌گیری' }).getByText('عدد', { exact: true }).waitFor()
     await record.locator('dl div').filter({ hasText: 'قابل خرید' }).getByText('خیر', { exact: true }).waitFor()
     await record.locator('dl div').filter({ hasText: 'قابل فروش' }).getByText('بله', { exact: true }).waitFor()
@@ -744,7 +821,7 @@ async function verifyReadStates(browser) {
     const readAmounts = await expectedAmounts(page)
     assert.ok(readAmounts.includes(fractionalToman('۱')), readAmounts.join(' | '))
     assert.ok(readAmounts.includes('۱۲٫۵ USD'), readAmounts.join(' | '))
-    assert.equal(await record.getByRole('button', { name: 'ویرایش کالا یا خدمت', exact: true }).count(), 0)
+    assert.equal(await record.getByRole('button', { name: 'ویرایش کالا', exact: true }).count(), 0)
     assert.equal(await record.getByRole('button', { name: 'افزودن قیمت', exact: true }).count(), 0)
     assert.equal(await record.getByRole('button', { name: 'ویرایش قیمت', exact: true }).count(), 0)
     assert.equal(await record.getByTestId('item-price-row').count(), 4)
@@ -772,20 +849,20 @@ async function verifyCompanyPermissionFailure(browser) {
     await page.getByText('ردیاب GPS مدل آفتاب', { exact: true }).filter({ visible: true }).waitFor()
     await page.getByRole('button', { name: 'کالای جدید', exact: true }).click()
     const dialog = page.getByRole('dialog')
-    await dialog.getByRole('textbox', { name: 'کد کالا یا خدمت' }).waitFor()
+    await dialog.getByRole('textbox', { name: 'کد کالا' }).waitFor()
     assert.ok(api.reads.includes('Company'))
     assert.ok(api.reads.includes('Global Defaults'))
     assert.ok(api.reads.includes('Item Group'))
     assert.ok(api.reads.includes('UOM'))
     assert.equal(await dialog.getByText('فهرست گروه‌ها، واحدها و انبارها بارگیری نشد.', { exact: true }).count(), 0)
-    await dialog.getByRole('combobox', { name: 'گروه کالا یا خدمت' }).click()
+    await dialog.getByRole('combobox', { name: 'گروه کالا' }).click()
     await page.getByRole('option', { name: 'محصولات', exact: true }).click()
     await dialog.getByRole('combobox', { name: 'واحد اندازه‌گیری' }).click()
     await page.getByRole('option', { name: 'عدد', exact: true }).click()
-    await dialog.getByRole('textbox', { name: 'کد کالا یا خدمت' }).fill('GPS-NOPERM-1')
-    await dialog.getByRole('textbox', { name: 'نام کالا یا خدمت' }).fill('ردیاب بدون مجوز شرکت')
+    await dialog.getByRole('textbox', { name: 'کد کالا' }).fill('GPS-NOPERM-1')
+    await dialog.getByRole('textbox', { name: 'نام کالا' }).fill('ردیاب بدون مجوز شرکت')
     assert.equal(await dialog.getByRole('combobox', { name: 'انبار پیش‌فرض' }).isDisabled(), true)
-    await dialog.getByRole('button', { name: 'ثبت کالا یا خدمت', exact: true }).click()
+    await dialog.getByRole('button', { name: 'ثبت کالا', exact: true }).click()
     await page.waitForURL(BASE + ROUTE + '/GPS-NOPERM-1')
     const record = page.getByTestId('item-record-page')
     await record.getByRole('heading', { name: 'مشخصات پایه' }).waitFor()
@@ -811,7 +888,12 @@ async function verifyCompanyPermissionFailure(browser) {
 async function verifyWorkspacePermissions(browser) {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 } })
   try {
-    await mockApi(context, { deniedModules: ['Supplier', 'Customer'] })
+    await mockApi(context, {
+      deniedModules: [
+        'Supplier', 'Customer', 'Purchase Invoice',
+        'Bin', 'Serial No', 'Stock Entry', 'Stock Reconciliation', 'Stock Ledger Entry', 'Warehouse'
+      ]
+    })
     const page = await context.newPage()
     await page.goto(BASE + '/app')
     const workspace = page.getByTestId('workspace-page')
@@ -833,6 +915,84 @@ async function verifyWorkspacePermissions(browser) {
   }
 }
 
+async function verifyListActions(browser) {
+  for (const [width, height] of [[1440, 900], [768, 1024], [390, 844]]) {
+    const context = await browser.newContext({ viewport: { width, height }, locale: 'fa-IR', reducedMotion: 'reduce', hasTouch: width < 768 })
+    try {
+      const api = await mockApi(context)
+      const page = await context.newPage()
+      const errors = observeErrors(page)
+      page.setDefaultTimeout(7500)
+      await page.goto(BASE + ROUTE)
+      const list = page.getByTestId('items-page')
+      await list.getByRole('heading', { name: 'مدیریت کالاها و خدمات' }).waitFor()
+      const itemName = 'ردیاب GPS مدل آفتاب'
+      await page.getByText(itemName, { exact: true }).filter({ visible: true }).waitFor()
+      const scope = width < 768 ? page.getByTestId('items-records-mobile') : list.locator('table')
+      const view = scope.getByRole('link', { name: `مشاهده کالا ${itemName}` })
+      const edit = scope.getByRole('link', { name: `ویرایش کالا ${itemName}` })
+      const remove = scope.getByRole('button', { name: `حذف کالا ${itemName}` })
+      await view.waitFor()
+      await edit.waitFor()
+      await remove.waitFor()
+      assert.equal(await view.getAttribute('href'), `${ROUTE}/ITEM-SAMPLE-01`)
+      assert.equal(await edit.getAttribute('href'), `${ROUTE}/ITEM-SAMPLE-01?edit=1`)
+      for (const action of [view, edit, remove]) {
+        const box = await action.boundingBox()
+        assert.ok(box && box.width >= 44 && box.height >= 44, `action target too small at ${width}px: ${JSON.stringify(box)}`)
+      }
+      await fits(page, width, list)
+
+      // Edit action opens the item record with its edit dialog already open.
+      await edit.click()
+      await page.waitForURL(`${BASE}${ROUTE}/ITEM-SAMPLE-01?edit=1`)
+      const dialog = page.getByRole('dialog')
+      const nameInput = dialog.getByRole('textbox', { name: 'نام کالا' })
+      await nameInput.waitFor()
+      assert.equal(await nameInput.inputValue(), itemName)
+      await dialog.getByRole('button', { name: 'انصراف', exact: true }).click()
+      await dialog.waitFor({ state: 'hidden' })
+      await page.goto(BASE + ROUTE)
+      await page.getByText(itemName, { exact: true }).filter({ visible: true }).waitFor()
+      const listScope = width < 768 ? page.getByTestId('items-records-mobile') : list.locator('table')
+
+      // Deletion blocked by ERPNext links stays in the dialog with a clear Persian error.
+      const targetName = 'اشتراک سالانه پلتفرم'
+      api.failNextDelete('LinkExistsError')
+      await listScope.getByRole('button', { name: `حذف خدمت ${targetName}` }).click()
+      const confirm = page.getByRole('dialog', { name: 'حذف خدمت' })
+      await confirm.waitFor()
+      await confirm.getByText(`آیا از حذف «${targetName}» مطمئن هستید؟`, { exact: false }).waitFor()
+      await confirm.getByRole('button', { name: 'حذف خدمت', exact: true }).click()
+      await confirm.getByText(/دارای اسناد یا اطلاعات مرتبط در ERPNext است و قابل حذف نیست/).waitFor()
+      assert.ok(await confirm.getByText('خطا در حذف خدمت', { exact: true }).isVisible())
+      let deleteWrite = api.writes.at(-1)
+      assert.deepEqual(
+        { doctype: deleteWrite.doctype, method: deleteWrite.method, name: deleteWrite.name, csrf: deleteWrite.csrf },
+        { doctype: 'Item', method: 'DELETE', name: 'ITEM-SAMPLE-04', csrf }
+      )
+      assert.ok(await listScope.getByText(targetName, { exact: true }).count() > 0)
+
+      // Retrying succeeds, removes the row and shows the confirmation notice.
+      await confirm.getByRole('button', { name: 'حذف خدمت', exact: true }).click()
+      await confirm.waitFor({ state: 'hidden' })
+      await list.getByText(`خدمت «${targetName}» حذف شد.`, { exact: true }).waitFor()
+      await listScope.getByText(targetName, { exact: true }).waitFor({ state: 'detached' })
+      deleteWrite = api.writes.at(-1)
+      assert.equal(deleteWrite.method, 'DELETE')
+      assert.equal(deleteWrite.doctype, 'Item')
+      assert.equal(deleteWrite.name, 'ITEM-SAMPLE-04')
+      assert.equal(await listScope.getByText(targetName, { exact: true }).count(), 0)
+      assert.deepEqual(api.unexpected, [])
+      assert.deepEqual(errors, [])
+      await fits(page, width, list)
+      console.log(`PASS item list actions ${width}px`)
+    } finally {
+      await context.close()
+    }
+  }
+}
+
 async function verifySerialEditor(page, width, theme) {
   const trigger = page.getByRole('button', { name: 'کالای جدید', exact: true })
   await trigger.click()
@@ -845,7 +1005,7 @@ async function verifySerialEditor(page, width, theme) {
   await series.fill('SN-.###')
   await series.scrollIntoViewIfNeeded()
   await fits(page, width, dialog)
-  const actions = dialog.getByRole('button', { name: 'ثبت کالا یا خدمت', exact: true })
+  const actions = dialog.getByRole('button', { name: 'ثبت کالا', exact: true })
   const close = dialog.getByRole('button', { name: 'بستن فرم', exact: true })
   assert.ok(await actions.evaluate(el => el.getBoundingClientRect().bottom <= innerHeight))
   assert.ok(await close.evaluate(el => el.getBoundingClientRect().top >= 0))
@@ -999,13 +1159,13 @@ async function verifyVisuals(browser) {
         assert.equal(await imageLoaded(visualImage), true)
         await shot(page, 'item-detail', width, theme)
 
-        await record.getByRole('button', { name: 'ویرایش کالا یا خدمت', exact: true }).click()
+        await record.getByRole('button', { name: 'ویرایش کالا', exact: true }).click()
         const editDialog = page.getByRole('dialog')
-        const itemName = editDialog.getByRole('textbox', { name: 'نام کالا یا خدمت' })
+        const itemName = editDialog.getByRole('textbox', { name: 'نام کالا' })
         const previousName = await itemName.inputValue()
         await itemName.fill('')
         await editDialog.getByRole('button', { name: 'ذخیرهٔ تغییرات' }).click()
-        const error = editDialog.getByText('نام کالا یا خدمت را وارد کنید.', { exact: true })
+        const error = editDialog.getByText('نام کالا را وارد کنید.', { exact: true })
         await error.waitFor()
         await page.waitForFunction(() => document.activeElement?.getAttribute('name') === 'item_name')
         assert.ok(await error.evaluate(el => {
@@ -1031,7 +1191,7 @@ async function verifyVisuals(browser) {
         await editDialog.waitFor({ state: 'hidden' })
         await record.getByRole('link', { name: 'فهرست کالاها و خدمات', exact: true }).click()
         await page.getByTestId('items-page').getByRole('heading', { name: 'مدیریت کالاها و خدمات' }).waitFor()
-        if (width === 390 && theme === 'dark') await verifyWrites(page, api)
+        if (width === 390 && theme === 'dark') await verifyWrites(page, api, width, theme)
         assert.deepEqual(api.unexpected, [])
         assert.deepEqual(errors, [])
         assert.ok(api.mediaRequests.includes(publicImage))
@@ -1048,6 +1208,7 @@ async function verifyVisuals(browser) {
   await verifyReadStates(browser)
   await verifyCompanyPermissionFailure(browser)
   await verifyWorkspacePermissions(browser)
+  await verifyListActions(browser)
   console.log(`PASS items API error, validation, permissions, search, pagination and media. Screenshots: ${OUT}`)
 }
 

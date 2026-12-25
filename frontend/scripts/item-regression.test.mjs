@@ -2,9 +2,10 @@ import assert from 'node:assert/strict'
 import { afterEach, test } from 'node:test'
 import { FrappeApiError, setCsrfToken } from '../src/services/frappeClient.ts'
 import {
-  formatCurrencyAmount, formatItemPrice, formatRialAsToman, getPriceLists, hasItemPermission,
-  hasItemPricePermission, isIsoDate, isItemSaveUncertain, isManageableItemPrice, itemError, itemFormErrors,
-  itemGroupLabel, itemKindLabel, itemPriceFormErrors, itemPriceFormFromRecord, latestPurchasePriceDate, listItemGroupChoices,
+  deleteItem, formatCurrencyAmount, formatItemPrice, formatRialAsToman, getPriceLists, hasItemPermission,
+  hasItemPricePermission, isIsoDate, isItemSaveUncertain, isManageableItemPrice, isServiceItemGroup, itemDeleteError,
+  itemError, itemFormErrors, itemGroupLabel, itemGroupsForType, itemKindLabel, itemPriceFormErrors, itemPriceFormFromRecord,
+  itemTypeFromGroup, itemTypeLabel, latestPurchasePriceDate, listItemGroupChoices,
   listItemPrices, listItems, loadItemFormOptions, parseIrrRate, priceListLabel, safeItemImage, saveItem,
   saveItemPrice, todayIso, tomanFromRial, tomanToRial, uomLabel
 } from '../src/services/itemService.ts'
@@ -139,6 +140,16 @@ test('standard permissions and item choice loaders ask ERPNext with explicit fil
   assert.equal(itemGroupLabel('Other Group'), 'Other Group')
   assert.equal(itemKindLabel(0), 'غیرانبارشونده')
   assert.equal(itemKindLabel(1), 'انبارشونده')
+  assert.equal(isServiceItemGroup('Services'), true)
+  assert.equal(isServiceItemGroup('Products'), false)
+  assert.equal(itemTypeFromGroup('Services'), 'service')
+  assert.equal(itemTypeFromGroup('Products'), 'product')
+  assert.equal(itemTypeFromGroup('Demo Item Group'), 'product')
+  assert.equal(itemTypeLabel('product'), 'کالا')
+  assert.equal(itemTypeLabel('service'), 'خدمت')
+  const leafGroups = ['Products', 'Raw Material', 'Services', 'Sub Assemblies', 'Consumable', 'Demo Item Group']
+  assert.deepEqual(itemGroupsForType('product', leafGroups), ['Products', 'Raw Material', 'Sub Assemblies', 'Consumable', 'Demo Item Group'])
+  assert.deepEqual(itemGroupsForType('service', leafGroups), ['Services'])
   assert.equal(uomLabel('Nos'), 'عدد')
   assert.equal(uomLabel('Hour'), 'ساعت')
   assert.equal(uomLabel('Custom UOM'), 'Custom UOM')
@@ -220,6 +231,12 @@ test('item form validation, Persian labels and ERPNext file image sanitisation',
   assert.equal(itemFormErrors(itemForm({ image: '//cdn.example/x.png' })).length, 1)
   assert.equal(itemFormErrors(itemForm({ image: '/files\\x.png' })).length, 1)
   assert.equal(itemFormErrors(itemForm({ image: 'files/x.png' })).length, 1)
+  const serviceErrors = itemFormErrors(itemForm({ item_code: ' ', item_name: '', item_group: '', stock_uom: '' }), 'service')
+  assert.deepEqual(serviceErrors.map(error => error.message), [
+    'کد خدمت را وارد کنید.', 'نام خدمت را وارد کنید.', 'گروه خدمت را انتخاب کنید.', 'واحد اندازه‌گیری را انتخاب کنید.'
+  ])
+  assert.match(itemFormErrors(itemForm({ item_group: 'Products' }), 'service')[0].message, /گروه‌های خدمات/)
+  assert.match(itemFormErrors(itemForm({ item_group: 'Services' }), 'product')[0].message, /گروه‌های خدمات/)
 
   assert.equal(safeItemImage(' /files/item.png '), '/files/item.png')
   assert.equal(safeItemImage('/files/sub/item.png'), '/files/sub/item.png')
@@ -322,11 +339,68 @@ test('creating an item sends only provider fields, local image and one default w
     item_code: 'SRV-INSTALL', item_name: 'نصب و راه‌اندازی', item_group: 'Services', stock_uom: 'Hour',
     is_stock_item: false, is_purchase_item: false, is_sales_item: true, has_serial_no: true, serial_no_series: 'SN-.###',
     description: 'نصب حضوری', default_company: 'Ati farzam Co.', default_warehouse: 'Stores - AFC'
-  }))
+  }), undefined, 'service')
   assert.deepEqual(requests[1][2], {
     item_code: 'SRV-INSTALL', item_name: 'نصب و راه‌اندازی', item_group: 'Services', stock_uom: 'Hour',
     disabled: 0, is_stock_item: 0, is_purchase_item: 0, is_sales_item: 1, has_serial_no: 0,
     serial_no_series: null, description: 'نصب حضوری'
+  })
+
+  // Service forms always force non-stock, no serial and no default warehouse even if stale values remain.
+  await saveItem(itemForm({
+    item_code: 'SRV-FORCED', item_name: 'خدمت اجباری', item_group: 'Services', stock_uom: 'Hour',
+    is_stock_item: true, has_serial_no: true, serial_no_series: 'SN-.###',
+    default_company: 'Ati farzam Co.', default_warehouse: 'Stores - AFC'
+  }), undefined, 'service')
+  assert.deepEqual(requests[2][2], {
+    item_code: 'SRV-FORCED', item_name: 'خدمت اجباری', item_group: 'Services', stock_uom: 'Hour',
+    disabled: 0, is_stock_item: 0, is_purchase_item: 1, is_sales_item: 1, has_serial_no: 0,
+    serial_no_series: null, description: ''
+  })
+
+  // A non-stock product in a product group stays a product.
+  await saveItem(itemForm({
+    item_code: 'LIC-PROD', item_name: 'لایسنس کالایی', item_group: 'Products', stock_uom: 'Nos',
+    is_stock_item: false, has_serial_no: true, serial_no_series: 'SN-.###'
+  }), undefined, 'product')
+  assert.deepEqual(requests[3][2], {
+    item_code: 'LIC-PROD', item_name: 'لایسنس کالایی', item_group: 'Products', stock_uom: 'Nos',
+    disabled: 0, is_stock_item: 0, is_purchase_item: 1, is_sales_item: 1, has_serial_no: 0,
+    serial_no_series: null, description: ''
+  })
+})
+
+test('editing a service clears any existing item-default warehouse and never sends stock or serial fields as active', async t => {
+  setCsrfToken('item-test-csrf')
+  const requests = []
+  t.mock.method(globalThis, 'fetch', async (path, request) => {
+    requests.push([path, request.method, JSON.parse(request.body)])
+    return respond({ name: 'SRV-1', modified: '2026-12-24 11:00:00.000000' })
+  })
+  const previous = {
+    name: 'SRV-1', modified: '2026-12-24 10:00:00.000000', item_code: 'SRV-1', item_name: 'خدمت', item_group: 'Services',
+    stock_uom: 'Hour', description: '', image: null, disabled: 0, is_stock_item: 0, has_serial_no: 0,
+    is_purchase_item: 1, is_sales_item: 1, serial_no_series: null,
+    item_defaults: [
+      { name: 'row-1', idx: 1, company: 'Other Co.', default_warehouse: 'Other WH', default_price_list: 'Standard Selling' },
+      { name: 'row-2', idx: 2, company: 'Ati farzam Co.', default_warehouse: 'Stores - AFC' }
+    ]
+  }
+  await saveItem(itemForm({
+    item_code: 'SRV-1', item_name: 'خدمت', item_group: 'Services', stock_uom: 'Hour',
+    is_stock_item: true, has_serial_no: true, serial_no_series: 'SN-.###',
+    default_company: 'Ati farzam Co.', default_warehouse: 'Stores - AFC'
+  }), previous, 'service')
+  const [, method, body] = requests[0]
+  assert.equal(method, 'PUT')
+  assert.deepEqual(body, {
+    item_name: 'خدمت', item_group: 'Services', stock_uom: 'Hour', disabled: 0, is_stock_item: 0,
+    is_purchase_item: 1, is_sales_item: 1, has_serial_no: 0, serial_no_series: null,
+    modified: '2026-12-24 10:00:00.000000',
+    item_defaults: [
+      { company: 'Other Co.', default_warehouse: null, default_price_list: 'Standard Selling' },
+      { company: 'Ati farzam Co.', default_warehouse: null }
+    ]
   })
 })
 
@@ -555,4 +629,23 @@ test('item errors map conflict, duplicate price, stale revision and uncertain fa
     assert.equal(isItemSaveUncertain(apiError(kind === 'validation' ? 417 : 403, kind)), false)
   }
   assert.equal(isItemSaveUncertain(new Error('boom')), false)
+})
+
+test('deleting an item uses standard REST with CSRF and maps dependency or permission errors', async t => {
+  setCsrfToken('item-test-csrf')
+  const calls = []
+  t.mock.method(globalThis, 'fetch', async (path, request) => {
+    calls.push([path, request.method, request.headers['X-Frappe-CSRF-Token']])
+    if (calls.length === 1) {
+      return new Response(JSON.stringify('ok'), { status: 202, headers: { 'content-type': 'application/json' } })
+    }
+    if (calls.length === 2) return Response.json({ exc_type: 'LinkExistsError', message: 'linked' }, { status: 417 })
+    return Response.json({ exc_type: 'PermissionError', message: 'denied' }, { status: 403 })
+  })
+  await deleteItem('TRK-100')
+  assert.deepEqual(calls[0], ['/api/resource/Item/TRK-100', 'DELETE', 'item-test-csrf'])
+  await assert.rejects(deleteItem('TRK-100'), error => /اسناد یا اطلاعات مرتبط/.test(itemDeleteError(error)))
+  await assert.rejects(deleteItem('TRK-100'), error => /مجوز حذف/.test(itemDeleteError(error)))
+  assert.equal(calls.length, 3)
+  assert.ok(calls.every(call => call[2] === 'item-test-csrf'))
 })

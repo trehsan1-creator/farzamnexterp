@@ -3,6 +3,7 @@ import { computed, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import type { FormError } from '@nuxt/ui'
 import { focusFormError } from '../../composables/focusFormError'
+import { useCollapseMotion } from '../../composables/useCollapseMotion'
 import { useUnsavedForm } from '../../composables/useUnsavedForm'
 import FzConfirmDialog from '../farzam/FzConfirmDialog.vue'
 import FzFormActions from '../farzam/FzFormActions.vue'
@@ -10,6 +11,7 @@ import FzInfoItem from '../farzam/FzInfoItem.vue'
 import FzRecordHeader from '../farzam/FzRecordHeader.vue'
 import FzRecordModal from '../farzam/FzRecordModal.vue'
 import FzRecordSection from '../farzam/FzRecordSection.vue'
+import FzRecordSkeleton from '../farzam/FzRecordSkeleton.vue'
 import CustomerRelations from './CustomerRelations.vue'
 import {
   CUSTOMER_TYPES, customerError, customerGroupLabel, customerIdentityErrors, customerTypeLabel, deleteCustomer,
@@ -210,6 +212,8 @@ async function submit() {
   }
 }
 
+const { onEnter: onCollapseEnter, onLeave: onCollapseLeave, onCancel: onCollapseCancel } = useCollapseMotion()
+
 const typeLabel = (value: string) => customerTypeLabel(value)
 const nameLabel = computed(() => ({
   Individual: 'نام و نام خانوادگی',
@@ -220,7 +224,7 @@ const nameLabel = computed(() => ({
 
 <template>
   <section class="fz-record-editor min-w-0 space-y-4">
-    <p v-if="loading && !editing" role="status" class="text-sm text-muted">در حال بارگیری پرونده…</p>
+    <FzRecordSkeleton v-if="loading && !editing" label="در حال بارگیری پرونده…" />
     <div v-else-if="loadError" class="space-y-3">
       <UAlert role="alert" title="خطا در بارگیری پرونده" :description="loadError" color="error" variant="subtle" />
       <UButton color="neutral" variant="outline" class="fz-touch-target" @click="refresh++">تلاش دوباره</UButton>
@@ -244,7 +248,8 @@ const nameLabel = computed(() => ({
             :aria-expanded="showOptional" aria-controls="customer-optional-fields customer-optional-notes"
             :icon="showOptional ? 'i-lucide-chevron-up' : 'i-lucide-chevron-down'"
             @click="showOptional = !showOptional">اطلاعات اختیاری</UButton>
-          <fieldset v-show="showOptional" id="customer-optional-fields" :disabled="saving" class="fz-form-section">
+          <Transition :css="false" @enter="onCollapseEnter" @leave="onCollapseLeave" @enter-cancelled="onCollapseCancel" @leave-cancelled="onCollapseCancel">
+          <fieldset v-if="showOptional" id="customer-optional-fields" :disabled="saving" class="fz-form-section">
             <legend class="fz-form-legend">طبقه‌بندی و شناسه‌ها</legend>
             <div class="grid min-w-0 items-start gap-3 sm:grid-cols-2">
               <UFormField :label="`گروه ${partyLabel}`" name="customer_group" :help="groupNotice || undefined">
@@ -266,7 +271,9 @@ const nameLabel = computed(() => ({
               </template>
             </div>
           </fieldset>
-          <fieldset v-show="showOptional" id="customer-optional-notes" :disabled="saving" class="fz-form-section">
+          </Transition>
+          <Transition :css="false" @enter="onCollapseEnter" @leave="onCollapseLeave" @enter-cancelled="onCollapseCancel" @leave-cancelled="onCollapseCancel">
+          <fieldset v-if="showOptional" id="customer-optional-notes" :disabled="saving" class="fz-form-section">
             <legend class="fz-form-legend">توضیحات و وضعیت</legend>
             <div class="grid min-w-0 gap-3">
               <UFormField :label="`توضیحات ${partyLabel}`" name="customer_details">
@@ -275,13 +282,14 @@ const nameLabel = computed(() => ({
               <UCheckbox v-model="form.disabled" label="غیرفعال" name="disabled" class="min-h-11 items-center" />
             </div>
           </fieldset>
+          </Transition>
         </div>
         <FzFormActions :submit-label="customer ? 'ذخیرهٔ تغییرات' : `ثبت ${partyLabel}`" :saving="saving" :error="saveError" :error-title="`خطا در ذخیرهٔ ${partyLabel}`"
           :uncertain="uncertainCreate ? `نتیجهٔ ثبت نامشخص است. پیش از ثبت دوباره، ${partyLabel} را در فهرست جستجو کنید.` : ''" @cancel="customer ? cancel() : cancelEdit()" />
       </UForm>
     </FzRecordModal>
     <div v-if="customer && !loading && !loadError" class="space-y-4">
-      <FzRecordHeader :title="customer.customer_name">
+      <FzRecordHeader class="fz-reveal" :title="customer.customer_name">
         <template #badges>
           <UBadge color="primary" variant="subtle">{{ typeLabel(customer.customer_type) }}</UBadge>
           <UBadge :color="customer.disabled ? 'neutral' : 'success'" variant="subtle">{{ customer.disabled ? 'غیرفعال' : 'فعال' }}</UBadge>
@@ -306,7 +314,7 @@ const nameLabel = computed(() => ({
       </FzRecordHeader>
       <p v-if="savedNotice" role="status" class="text-sm text-success">{{ savedNotice }}</p>
 
-      <FzRecordSection title="اطلاعات هویتی و ثبتی" icon="i-lucide-id-card">
+      <FzRecordSection class="fz-reveal" style="--fz-reveal-order: 1" title="اطلاعات هویتی و ثبتی" icon="i-lucide-id-card">
         <dl class="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-4">
           <FzInfoItem label="کد مشتری"><bdi dir="ltr" class="tabular-nums">{{ customer.name }}</bdi></FzInfoItem>
           <FzInfoItem :label="`نوع ${partyLabel}`">{{ typeLabel(customer.customer_type) }}</FzInfoItem>
@@ -336,7 +344,7 @@ const nameLabel = computed(() => ({
 
       <CustomerRelations :key="customer.name" :customer="customer" :party="party" @busy="relationsSaving = $event" />
 
-      <FzRecordSection title="توضیحات" icon="i-lucide-notebook-pen">
+      <FzRecordSection class="fz-reveal" style="--fz-reveal-order: 4" title="توضیحات" icon="i-lucide-notebook-pen">
         <p v-if="customer.customer_details" class="whitespace-pre-wrap text-sm wrap-anywhere">{{ customer.customer_details }}</p>
         <p v-else class="text-sm text-muted">توضیحی ثبت نشده است.</p>
       </FzRecordSection>

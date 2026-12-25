@@ -45,6 +45,17 @@ export const uomLabel = (name: string) =>
 // Stock status is not a service classification: licenses and subscriptions can also be non-stock.
 export const itemKindLabel = (stockItem: boolean | number) => stockItem ? 'انبارشونده' : 'غیرانبارشونده'
 
+export type ItemType = 'product' | 'service'
+// ERPNext Item has no native product/service flag. The standard leaf Item Group `Services` is the
+// only existing service categorization; every other leaf group is treated as a product group.
+// is_stock_item is deliberately never used here so non-stock products stay products.
+export const SERVICE_ITEM_GROUP = 'Services'
+export const isServiceItemGroup = (group: string) => group === SERVICE_ITEM_GROUP
+export const itemTypeFromGroup = (group: string): ItemType => isServiceItemGroup(group) ? 'service' : 'product'
+export const itemTypeLabel = (type: ItemType) => type === 'service' ? 'خدمت' : 'کالا'
+export const itemGroupsForType = (type: ItemType, groups: readonly string[]) =>
+  groups.filter(group => (type === 'service') === isServiceItemGroup(group))
+
 // Render only same-origin ERPNext file paths; external URLs and arbitrary local paths are never sent.
 export function safeItemImage(path?: string | null): string | null {
   if (typeof path !== 'string') return null
@@ -242,7 +253,7 @@ async function documentRequest<T extends { name?: string }>(doctype: string, nam
   return response.data
 }
 
-async function checkPermission(doctype: 'Item' | 'Item Price', permission: 'read' | 'create' | 'write', name = '') {
+async function checkPermission(doctype: 'Item' | 'Item Price', permission: 'read' | 'create' | 'write' | 'delete', name = '') {
   const query = new URLSearchParams({ doctype, docname: name, perm_type: permission })
   const result = await frappeRequest<{ message?: { has_permission?: boolean | number } }>(
     `/api/method/frappe.client.has_permission?${query}`
@@ -250,7 +261,7 @@ async function checkPermission(doctype: 'Item' | 'Item Price', permission: 'read
   return result?.message?.has_permission === true || result?.message?.has_permission === 1
 }
 
-export const hasItemPermission = (permission: 'read' | 'create' | 'write', name = '') =>
+export const hasItemPermission = (permission: 'read' | 'create' | 'write' | 'delete', name = '') =>
   checkPermission('Item', permission, name)
 export const hasItemPricePermission = (permission: 'read' | 'create' | 'write', name = '') =>
   checkPermission('Item Price', permission, name)
@@ -334,11 +345,17 @@ export async function loadItemFormOptions(): Promise<ItemFormOptions> {
   return { itemGroups, uoms, warehouses, defaultCompany }
 }
 
-export function itemFormErrors(form: ItemForm): { name: keyof ItemForm, message: string }[] {
+export function itemFormErrors(form: ItemForm, type: ItemType = 'product'): { name: keyof ItemForm, message: string }[] {
+  const noun = itemTypeLabel(type)
   const errors: { name: keyof ItemForm, message: string }[] = []
-  if (!form.item_code.trim()) errors.push({ name: 'item_code', message: 'کد کالا یا خدمت را وارد کنید.' })
-  if (!form.item_name.trim()) errors.push({ name: 'item_name', message: 'نام کالا یا خدمت را وارد کنید.' })
-  if (!form.item_group) errors.push({ name: 'item_group', message: 'گروه کالا یا خدمت را انتخاب کنید.' })
+  if (!form.item_code.trim()) errors.push({ name: 'item_code', message: `کد ${noun} را وارد کنید.` })
+  if (!form.item_name.trim()) errors.push({ name: 'item_name', message: `نام ${noun} را وارد کنید.` })
+  if (!form.item_group) errors.push({ name: 'item_group', message: `گروه ${noun} را انتخاب کنید.` })
+  else if (type === 'service' && !isServiceItemGroup(form.item_group)) {
+    errors.push({ name: 'item_group', message: 'گروه خدمت را از گروه‌های خدمات انتخاب کنید.' })
+  } else if (type === 'product' && isServiceItemGroup(form.item_group)) {
+    errors.push({ name: 'item_group', message: 'گروه کالا نمی‌تواند از گروه‌های خدمات باشد.' })
+  }
   if (!form.stock_uom) errors.push({ name: 'stock_uom', message: 'واحد اندازه‌گیری را انتخاب کنید.' })
   const image = form.image.trim()
   if (image && !isLocalItemImage(image)) {
@@ -358,17 +375,19 @@ function cleanItemDefault(row: ItemDefaultRow): Record<string, unknown> {
 
 export const getItem = (name: string) => documentRequest<Item>('Item', name)
 
-export function saveItem(form: ItemForm, previous?: Item) {
-  const errors = itemFormErrors(form)
+export function saveItem(form: ItemForm, previous?: Item, type: ItemType = 'product') {
+  const errors = itemFormErrors(form, type)
   if (errors.length) throw new Error(errors[0]!.message)
 
-  const hasSerial = form.is_stock_item && form.has_serial_no
+  // A service is always non-stock with no serial tracking and no item-default warehouse.
+  const stockItem = type === 'product' && form.is_stock_item
+  const hasSerial = stockItem && form.has_serial_no
   const body: Record<string, unknown> = {
     item_name: form.item_name.trim(),
     item_group: form.item_group,
     stock_uom: form.stock_uom,
     disabled: Number(form.disabled),
-    is_stock_item: Number(form.is_stock_item),
+    is_stock_item: Number(stockItem),
     is_purchase_item: Number(form.is_purchase_item),
     is_sales_item: Number(form.is_sales_item),
     has_serial_no: Number(hasSerial),
@@ -391,7 +410,14 @@ export function saveItem(form: ItemForm, previous?: Item) {
   const rows = (previous?.item_defaults ?? []).map(cleanItemDefault)
   const company = form.default_company.trim()
   let defaultsChanged = false
-  if (form.is_stock_item && company) {
+  if (type === 'service') {
+    for (let index = 0; index < rows.length; index++) {
+      if (rows[index]!.default_warehouse) {
+        rows[index] = { ...rows[index]!, default_warehouse: null }
+        defaultsChanged = true
+      }
+    }
+  } else if (stockItem && company) {
     const index = rows.findIndex(row => row.company === company)
     const warehouse = form.default_warehouse.trim() || null
     if (index >= 0) {
@@ -410,6 +436,23 @@ export function saveItem(form: ItemForm, previous?: Item) {
     body.item_defaults = rows
   }
   return documentRequest<Item>('Item', previous?.name, body)
+}
+
+export async function deleteItem(name: string) {
+  const response = await frappeRequest<unknown>(resource('Item', name), { method: 'DELETE' })
+  if (response !== 'ok') {
+    throw new FrappeApiError({ status: 200, kind: 'server', userMessage: 'پاسخ حذف از ERPNext قابل‌تأیید نیست.' })
+  }
+}
+
+export function itemDeleteError(error: unknown): string {
+  if (error instanceof FrappeApiError && (error.kind === 'permission' || error.excType === 'PermissionError')) {
+    return 'مجوز حذف کالا یا خدمت را ندارید.'
+  }
+  if (error instanceof FrappeApiError && error.excType === 'LinkExistsError') {
+    return 'این کالا یا خدمت دارای اسناد یا اطلاعات مرتبط در ERPNext است و قابل حذف نیست. می‌توانید آن را غیرفعال کنید.'
+  }
+  return itemError(error, 'حذف کالا یا خدمت انجام نشد.')
 }
 
 export async function listItemPrices(itemCode: string, page = 1) {
