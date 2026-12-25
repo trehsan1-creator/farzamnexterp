@@ -13,13 +13,16 @@ import FzRecordModal from '../farzam/FzRecordModal.vue'
 import FzRecordSection from '../farzam/FzRecordSection.vue'
 import FzRecordSkeleton from '../farzam/FzRecordSkeleton.vue'
 import CustomerRelations from './CustomerRelations.vue'
+import FzInvoicePreviewModal from '../sales/FzInvoicePreviewModal.vue'
 import {
   CUSTOMER_TYPES, customerError, customerGroupLabel, customerIdentityErrors, customerTypeLabel, deleteCustomer,
   deletePartyError, getCustomer, hasCustomerPermission, isCustomerSaveUncertain, listCustomerChoices, saveCustomer,
   type Customer, type CustomerForm, type CustomerType, type PartyDoctype
 } from '../../services/customerService'
 import { deleteSupplier, getSupplier, saveSupplier } from '../../services/supplierService'
-import { toPersianDigits } from '../../utils/localization'
+import { formatSalesAmount, hasSalesPermission, salesDocStatusColor, salesDocStatusLabel } from '../../services/salesService'
+import { listCustomerSalesInvoices, type LinkedSalesInvoiceSummary } from '../../services/signatureInvoiceService'
+import { formatJalaliDate, toPersianDigits } from '../../utils/localization'
 
 const props = withDefaults(defineProps<{ customerId: string | null, party?: PartyDoctype, startEdit?: boolean }>(), {
   party: 'Customer',
@@ -71,6 +74,34 @@ watch(dirty, value => emit('dirty', value), { flush: 'sync' })
 const deleteOpen = ref(false)
 const deleting = ref(false)
 const deleteError = ref('')
+const salesAllowed = ref(false)
+const salesLoading = ref(false)
+const salesRows = ref<LinkedSalesInvoiceSummary[]>([])
+const previewOpen = ref(false)
+const previewInvoice = ref('')
+
+function openInvoicePreview(name: string) {
+  previewInvoice.value = name
+  previewOpen.value = true
+}
+
+watch([customer, isSupplier], async ([record, supplier], _, onCleanup) => {
+  let current = true
+  onCleanup(() => { current = false })
+  salesRows.value = []
+  salesAllowed.value = false
+  if (!record || supplier) { salesLoading.value = false; return }
+  salesLoading.value = true
+  try {
+    const allowed = await hasSalesPermission('read').catch(() => false)
+    if (!current || !allowed) return
+    salesAllowed.value = true
+    const list = await listCustomerSalesInvoices(record.name, 10).catch(() => [] as LinkedSalesInvoiceSummary[])
+    if (current) salesRows.value = list
+  } finally {
+    if (current) salesLoading.value = false
+  }
+}, { immediate: true })
 
 const menuItems = computed(() => [[
   ...(canEdit.value && customer.value
@@ -344,10 +375,41 @@ const nameLabel = computed(() => ({
 
       <CustomerRelations :key="customer.name" :customer="customer" :party="party" @busy="relationsSaving = $event" />
 
+      <FzRecordSection v-if="!isSupplier && salesAllowed && (salesLoading || salesRows.length)" class="fz-reveal"
+        style="--fz-reveal-order: 3" title="فاکتورهای فروش" icon="i-lucide-receipt" data-testid="customer-sales-section">
+        <div v-if="salesLoading" role="status" class="fz-skeleton-delayed flex items-center gap-2 text-sm text-muted">
+          <UIcon name="i-lucide-loader-circle" class="size-4 animate-spin" aria-hidden="true" />
+          در حال بارگیری فاکتورهای فروش…
+        </div>
+        <ul v-else class="divide-y divide-default text-sm">
+          <li v-for="inv in salesRows" :key="inv.name" class="flex flex-wrap items-center justify-between gap-2 py-2.5 first:pt-0 last:pb-0">
+            <div class="min-w-0 space-y-0.5">
+              <div class="flex flex-wrap items-center gap-2">
+                <RouterLink :to="{ name: 'sales-record', params: { id: inv.name } }" class="font-medium text-primary hover:underline">
+                  <bdi dir="ltr">{{ inv.name }}</bdi>
+                </RouterLink>
+                <UBadge :color="salesDocStatusColor(inv)" variant="subtle" size="sm">{{ salesDocStatusLabel(inv) }}</UBadge>
+              </div>
+              <p class="text-xs text-muted">{{ inv.posting_date ? formatJalaliDate(inv.posting_date) : '—' }}</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="font-medium tabular-nums">{{ formatSalesAmount(inv.grand_total, inv.currency) }}</span>
+              <UTooltip :text="`پیش‌نمایش فاکتور ${inv.name}`">
+                <UButton icon="i-lucide-file-text" size="xs" color="neutral" variant="ghost"
+                  class="min-h-9 min-w-9 justify-center" :aria-label="`پیش‌نمایش فاکتور ${inv.name}`"
+                  @click="openInvoicePreview(inv.name)" />
+              </UTooltip>
+            </div>
+          </li>
+        </ul>
+      </FzRecordSection>
+
       <FzRecordSection class="fz-reveal" style="--fz-reveal-order: 4" title="توضیحات" icon="i-lucide-notebook-pen">
         <p v-if="customer.customer_details" class="whitespace-pre-wrap text-sm wrap-anywhere">{{ customer.customer_details }}</p>
         <p v-else class="text-sm text-muted">توضیحی ثبت نشده است.</p>
       </FzRecordSection>
+
+      <FzInvoicePreviewModal v-model:open="previewOpen" :invoice-name="previewInvoice" />
 
       <FzConfirmDialog
         v-model:open="deleteOpen" :title="`حذف ${partyLabel}`"

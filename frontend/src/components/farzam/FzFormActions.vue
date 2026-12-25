@@ -17,6 +17,7 @@ defineEmits<{ cancel: [] }>()
       <UButton type="submit" class="fz-touch-target" :loading="saving" :disabled="saving || Boolean(uncertain)">
         {{ submitLabel }}
       </UButton>
+      <slot name="secondary" />
       <UButton type="button" class="fz-touch-target" variant="outline" color="neutral" :disabled="saving" @click="$emit('cancel')">
         انصراف
       </UButton>

@@ -1,0 +1,1002 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <title>فاکتور فروش {{ doc.name }}</title>
+  <style>
+    {% if assets.font_regular %}
+    @font-face {
+      font-family: 'Peyda';
+      src: url('data:font/woff2;base64,{{ assets.font_regular }}') format('woff2');
+      font-weight: 400;
+      font-style: normal;
+    }
+    {% endif %}
+    {% if assets.font_medium %}
+    @font-face {
+      font-family: 'Peyda';
+      src: url('data:font/woff2;base64,{{ assets.font_medium }}') format('woff2');
+      font-weight: 500;
+      font-style: normal;
+    }
+    {% endif %}
+    {% if assets.font_semibold %}
+    @font-face {
+      font-family: 'Peyda';
+      src: url('data:font/woff2;base64,{{ assets.font_semibold }}') format('woff2');
+      font-weight: 600;
+      font-style: normal;
+    }
+    {% endif %}
+    {% if assets.font_bold %}
+    @font-face {
+      font-family: 'Peyda';
+      src: url('data:font/woff2;base64,{{ assets.font_bold }}') format('woff2');
+      font-weight: 700;
+      font-style: normal;
+    }
+    {% endif %}
+    {% if assets.font_extrabold %}
+    @font-face {
+      font-family: 'Peyda';
+      src: url('data:font/woff2;base64,{{ assets.font_extrabold }}') format('woff2');
+      font-weight: 800;
+      font-style: normal;
+    }
+    {% endif %}
+
+    :root {
+      --fz-navy: #102333;
+      --fz-orange: #F26422;
+      --fz-orange-deep: #B8430B;
+      --fz-ink: #162431;
+      --fz-muted: #526273;
+      --fz-line: #DCD6CF;
+      --fz-line-soft: #ECE8E2;
+      --fz-tint: #F7F5F2;
+      --fz-tint-navy: #F2F5F7;
+      --fz-white: #FFFFFF;
+    }
+
+    @page {
+      size: A4 portrait;
+      margin: 18mm 12mm 17mm 12mm;
+      background: #FFFFFF;
+      @top-right {
+        content: "{{ seller.display_name | css_str }}";
+        font-family: 'Peyda', sans-serif;
+        font-size: 7.5pt;
+        font-weight: 600;
+        color: #526273;
+        direction: rtl;
+        border-bottom: 0.6pt solid #ECE8E2;
+        padding-bottom: 3pt;
+        margin-bottom: 6pt;
+        vertical-align: bottom;
+      }
+      @top-left {
+        content: "{{ (doc.title ~ '  |  \u2066' ~ doc.name ~ '\u2069  |  ' ~ doc.posting_date_jalali) | css_str }}";
+        font-family: 'Peyda', sans-serif;
+        font-size: 7.5pt;
+        color: #526273;
+        direction: rtl;
+        border-bottom: 0.6pt solid #ECE8E2;
+        padding-bottom: 3pt;
+        margin-bottom: 6pt;
+        vertical-align: bottom;
+      }
+      @bottom-right {
+        content: "{{ footer.left_text | css_str }}";
+        font-family: 'Peyda', sans-serif;
+        font-size: 7.5pt;
+        color: #526273;
+        direction: rtl;
+        border-top: 0.6pt solid #ECE8E2;
+        padding-top: 4pt;
+        vertical-align: top;
+      }
+      @bottom-center {
+        content: "صفحه " counter(page, persian) " از " counter(pages, persian);
+        font-family: 'Peyda', sans-serif;
+        font-size: 7.5pt;
+        font-weight: 500;
+        color: #102333;
+        direction: rtl;
+        border-top: 0.6pt solid #ECE8E2;
+        padding-top: 4pt;
+        vertical-align: top;
+      }
+      @bottom-left {
+        content: "{{ doc.name | css_str }}";
+        font-family: 'Peyda', sans-serif;
+        font-size: 7.5pt;
+        color: #526273;
+        direction: ltr;
+        border-top: 0.6pt solid #ECE8E2;
+        padding-top: 4pt;
+        vertical-align: top;
+      }
+    }
+
+    @page :first {
+      margin-top: 11mm;
+      @top-right { content: none; border: none; }
+      @top-left { content: none; border: none; }
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: #FFFFFF;
+      color: var(--fz-ink);
+      font-family: 'Peyda', sans-serif;
+      font-size: 8.8pt;
+      line-height: 1.55;
+      direction: rtl;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+
+    .ltr {
+      direction: ltr;
+      unicode-bidi: isolate;
+      display: inline-block;
+    }
+    .mono {
+      font-family: 'Peyda', sans-serif;
+      font-variant-numeric: tabular-nums;
+      font-size: 7.9pt;
+      letter-spacing: 0.01em;
+    }
+    .num {
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .money-num {
+      direction: ltr;
+      unicode-bidi: isolate;
+      display: inline-block;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .muted { color: var(--fz-muted); }
+
+    /* Watermark for Draft / Cancelled — always rendered regardless of display toggles */
+    .watermark {
+      position: fixed;
+      top: 47%;
+      left: 0;
+      right: 0;
+      text-align: center;
+      z-index: 5;
+      pointer-events: none;
+    }
+    .watermark-badge {
+      display: inline-block;
+      transform: rotate(-24deg);
+      font-size: 54pt;
+      font-weight: 700;
+      letter-spacing: 0;
+      line-height: 1.1;
+      opacity: 0.13;
+      mix-blend-mode: multiply;
+      white-space: nowrap;
+      border: 4pt solid currentColor;
+      border-radius: 10pt;
+      padding: 8pt 28pt;
+    }
+    .watermark--draft .watermark-badge { color: #102333; }
+    .watermark--cancelled .watermark-badge { color: #B91C1C; opacity: 0.16; }
+
+    /* Header */
+    .signature-header {
+      position: relative;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 14pt;
+      padding-bottom: 10pt;
+      margin-bottom: 11pt;
+      border-bottom: 1.4pt solid var(--fz-navy);
+    }
+    .brand-bar {
+      height: 3pt;
+      background: linear-gradient(to left, #F26422 0%, #F26422 22%, #102333 22%, #102333 100%);
+      margin-bottom: 9pt;
+      border-radius: 1pt;
+    }
+    .brand-block {
+      display: flex;
+      flex-direction: column;
+      gap: 4pt;
+    }
+    .brand-lockup-row {
+      display: flex;
+      align-items: center;
+      gap: 8pt;
+    }
+    .brand-logo {
+      height: 30pt;
+      width: auto;
+      display: block;
+    }
+    .brand-wedge {
+      height: 11pt;
+      width: 11pt;
+      display: block;
+    }
+    .seller-title-line {
+      font-size: 9pt;
+      font-weight: 600;
+      color: var(--fz-navy);
+    }
+    .doc-meta-block {
+      text-align: left;
+      min-width: 170pt;
+    }
+    .doc-title-row {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 6pt;
+    }
+    .doc-title {
+      margin: 0;
+      font-size: 16pt;
+      font-weight: 700;
+      color: var(--fz-navy);
+      line-height: 1.25;
+    }
+    .status-pill {
+      display: inline-block;
+      font-size: 7.4pt;
+      font-weight: 600;
+      padding: 1.5pt 7pt;
+      border-radius: 999pt;
+      border: 0.7pt solid var(--fz-line);
+      background: var(--fz-tint);
+      color: var(--fz-navy);
+    }
+    .status-pill--draft { border-color: #64748B; color: #334155; }
+    .status-pill--cancelled { border-color: #B91C1C; color: #B91C1C; background: #FEF2F2; }
+    .status-pill--return { border-color: #B8430B; color: #B8430B; background: #FFF7ED; }
+    .meta-grid {
+      margin-top: 5pt;
+      display: table;
+      margin-right: auto;
+      border-collapse: collapse;
+    }
+    .meta-row { display: table-row; }
+    .meta-label {
+      display: table-cell;
+      font-size: 7.8pt;
+      color: var(--fz-muted);
+      padding: 1pt 0 1pt 8pt;
+      text-align: right;
+    }
+    .meta-val {
+      display: table-cell;
+      font-size: 8.3pt;
+      font-weight: 600;
+      color: var(--fz-navy);
+      padding: 1pt 0;
+      text-align: left;
+    }
+
+    /* Return banner */
+    .return-banner {
+      margin-bottom: 9pt;
+      padding: 6pt 9pt;
+      border-right: 2.5pt solid var(--fz-orange-deep);
+      background: #FFF8F4;
+      font-size: 8.2pt;
+      color: var(--fz-ink);
+    }
+
+    /* Seller / Buyer Parties */
+    .parties {
+      display: flex;
+      gap: 10pt;
+      margin-bottom: 11pt;
+      break-inside: avoid;
+    }
+    .party-card {
+      flex: 1 1 50%;
+      min-width: 0;
+      border: 0.7pt solid var(--fz-line);
+      border-radius: 5pt;
+      padding: 7pt 9pt 6pt;
+      background: #FFFFFF;
+    }
+    .party-heading {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 7.8pt;
+      font-weight: 700;
+      color: var(--fz-navy);
+      border-bottom: 0.6pt solid var(--fz-line-soft);
+      padding-bottom: 3pt;
+      margin-bottom: 4pt;
+    }
+    .party-tag {
+      font-size: 7pt;
+      font-weight: 500;
+      color: var(--fz-orange-deep);
+    }
+    .party-name {
+      font-size: 9.2pt;
+      font-weight: 700;
+      color: var(--fz-ink);
+      margin-bottom: 2pt;
+    }
+    .kv-list {
+      margin: 0;
+      padding: 0;
+      font-size: 7.8pt;
+      line-height: 1.5;
+    }
+    .kv-item {
+      display: flex;
+      gap: 5pt;
+      margin-top: 1pt;
+    }
+    .kv-key {
+      color: var(--fz-muted);
+      white-space: nowrap;
+      flex: 0 0 auto;
+    }
+    .kv-val {
+      color: var(--fz-ink);
+      font-weight: 500;
+      min-width: 0;
+      word-break: break-word;
+    }
+
+    /* Items Table */
+    .items-section {
+      margin-bottom: 10pt;
+    }
+    table.items-table {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: auto;
+    }
+    table.items-table thead {
+      display: table-header-group;
+    }
+    table.items-table th {
+      background: var(--fz-navy);
+      color: #FFFFFF;
+      font-size: 7.8pt;
+      font-weight: 600;
+      padding: 6pt 5.5pt;
+      text-align: right;
+      border-bottom: 1.4pt solid var(--fz-orange);
+      white-space: nowrap;
+    }
+    table.items-table th.col-num { text-align: left; }
+    table.items-table th.col-center { text-align: center; }
+    table.items-table tr {
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+    table.items-table td {
+      padding: 6pt 5.5pt;
+      border-bottom: 0.6pt solid var(--fz-line-soft);
+      vertical-align: top;
+      font-size: 8.2pt;
+    }
+    table.items-table tbody tr:nth-child(even) td {
+      background: #FBFAF8;
+    }
+    td.col-idx {
+      width: 22pt;
+      text-align: center;
+      color: var(--fz-muted);
+      font-size: 7.8pt;
+    }
+    td.col-qty {
+      width: 50pt;
+      text-align: center;
+      white-space: nowrap;
+    }
+    td.col-uom {
+      width: 42pt;
+      text-align: center;
+      white-space: nowrap;
+      color: var(--fz-muted);
+    }
+    td.col-money {
+      text-align: left;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+      width: 72pt;
+    }
+    td.col-money-strong {
+      font-weight: 600;
+      color: var(--fz-navy);
+    }
+    .item-name {
+      font-weight: 600;
+      color: var(--fz-ink);
+      word-break: break-word;
+    }
+    .item-code {
+      margin-top: 1pt;
+      font-size: 7pt;
+      color: var(--fz-muted);
+    }
+    .item-desc {
+      margin-top: 2pt;
+      font-size: 7.5pt;
+      color: var(--fz-muted);
+      white-space: pre-line;
+      word-break: break-word;
+    }
+    .item-serials-inline {
+      margin-top: 3pt;
+      padding: 2.5pt 5pt;
+      background: var(--fz-tint-navy);
+      border-right: 1.5pt solid var(--fz-navy);
+      border-radius: 2pt;
+      font-size: 7pt;
+      line-height: 1.5;
+      color: var(--fz-ink);
+    }
+    .serial-label {
+      font-weight: 600;
+      color: var(--fz-navy);
+      margin-left: 4pt;
+    }
+    .serial-chip {
+      display: inline-block;
+      direction: ltr;
+      unicode-bidi: isolate;
+      font-family: 'Peyda', sans-serif;
+      font-variant-numeric: tabular-nums;
+      font-size: 7.2pt;
+      font-weight: 500;
+      margin-left: 6pt;
+      white-space: nowrap;
+    }
+    .item-serials-ref {
+      margin-top: 2.5pt;
+      font-size: 7.2pt;
+      color: var(--fz-orange-deep);
+      font-weight: 500;
+    }
+    .unit-note {
+      margin-top: 3pt;
+      font-size: 7.2pt;
+      color: var(--fz-muted);
+      text-align: left;
+    }
+
+    /* Atomic Summary + Payment + Words + Signatures block */
+    .closing-block {
+      break-inside: avoid;
+      page-break-inside: avoid;
+      margin-top: 8pt;
+    }
+    .summary-grid {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12pt;
+    }
+    .summary-notes {
+      flex: 1 1 56%;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 7pt;
+    }
+    .summary-totals {
+      flex: 0 0 212pt;
+      border: 0.7pt solid var(--fz-line);
+      border-radius: 5pt;
+      overflow: hidden;
+    }
+    table.totals-table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    table.totals-table td {
+      padding: 4.5pt 8pt;
+      font-size: 8.1pt;
+      border-bottom: 0.5pt solid var(--fz-line-soft);
+    }
+    table.totals-table td.t-label { color: var(--fz-muted); text-align: right; }
+    table.totals-table td.t-val { text-align: left; font-variant-numeric: tabular-nums; white-space: nowrap; font-weight: 500; color: var(--fz-ink); }
+    table.totals-table tr.t-grand td {
+      background: var(--fz-navy);
+      color: #FFFFFF;
+      font-weight: 700;
+      font-size: 9.2pt;
+      padding: 6.5pt 8pt;
+      border-bottom: none;
+    }
+    table.totals-table tr.t-grand td.t-label { color: #FFFFFF; }
+    table.totals-table tr.t-grand td.t-val { color: #FFFFFF; }
+    table.totals-table tr.t-settle td {
+      background: var(--fz-tint);
+      font-size: 7.9pt;
+    }
+    table.totals-table tr.t-outstanding td.t-val {
+      color: var(--fz-orange-deep);
+      font-weight: 700;
+    }
+    table.totals-table tr.t-paid td.t-val {
+      color: #166534;
+      font-weight: 600;
+    }
+
+    .info-box {
+      border: 0.6pt solid var(--fz-line);
+      border-radius: 4pt;
+      padding: 5.5pt 8pt;
+      background: var(--fz-tint);
+      font-size: 7.8pt;
+      line-height: 1.5;
+    }
+    .info-box-title {
+      font-size: 7.4pt;
+      font-weight: 700;
+      color: var(--fz-navy);
+      margin-bottom: 2pt;
+    }
+    .words-box {
+      border-right: 2.5pt solid var(--fz-orange);
+      background: var(--fz-tint);
+      padding: 5.5pt 9pt;
+      border-radius: 3pt;
+    }
+    .words-text {
+      font-size: 8.1pt;
+      font-weight: 600;
+      color: var(--fz-navy);
+    }
+    .remarks-text {
+      white-space: pre-line;
+      word-break: break-word;
+      color: var(--fz-ink);
+    }
+
+    /* Signatures */
+    .signatures {
+      margin-top: 12pt;
+      display: flex;
+      gap: 14pt;
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+    .sig-box {
+      flex: 1 1 50%;
+      border: 0.7pt dashed #C9C1B8;
+      border-radius: 5pt;
+      padding: 7pt 10pt;
+      min-height: 58pt;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .sig-title {
+      font-size: 7.8pt;
+      font-weight: 600;
+      color: var(--fz-navy);
+    }
+    .sig-hint {
+      font-size: 7pt;
+      color: var(--fz-muted);
+      text-align: center;
+      margin-top: 26pt;
+      border-top: 0.5pt solid var(--fz-line-soft);
+      padding-top: 3pt;
+    }
+
+    /* Appendix — Dedicated Device Serial / IMEI Attachment */
+    .appendix-page {
+      page-break-before: always;
+      break-before: page;
+    }
+    .appendix-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1.2pt solid var(--fz-navy);
+      padding-bottom: 7pt;
+      margin-bottom: 10pt;
+    }
+    .appendix-title {
+      margin: 0;
+      font-size: 13pt;
+      font-weight: 700;
+      color: var(--fz-navy);
+    }
+    .appendix-sub {
+      font-size: 7.8pt;
+      color: var(--fz-muted);
+      margin-top: 2pt;
+    }
+    .appendix-group {
+      margin-bottom: 12pt;
+    }
+    .appendix-group-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      padding: 4.5pt 7pt;
+      background: var(--fz-tint-navy);
+      border-right: 2.5pt solid var(--fz-orange);
+      margin-bottom: 6pt;
+      break-after: avoid;
+      page-break-after: avoid;
+    }
+    .appendix-group-name {
+      font-size: 8.6pt;
+      font-weight: 700;
+      color: var(--fz-navy);
+    }
+    .appendix-group-meta {
+      font-size: 7.5pt;
+      color: var(--fz-muted);
+    }
+    table.serial-grid {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+    table.serial-grid tr {
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+    table.serial-grid td {
+      width: 33.33%;
+      border: 0.5pt solid var(--fz-line-soft);
+      padding: 2.1pt 5pt;
+      line-height: 1.32;
+      vertical-align: middle;
+    }
+    .sg-cell {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 4pt;
+    }
+    .sg-idx {
+      font-size: 6.8pt;
+      color: var(--fz-muted);
+      min-width: 18pt;
+      text-align: right;
+    }
+    .sg-val {
+      direction: ltr;
+      unicode-bidi: isolate;
+      font-family: 'Peyda', sans-serif;
+      font-variant-numeric: tabular-nums;
+      font-size: 7.4pt;
+      font-weight: 500;
+      color: var(--fz-ink);
+      white-space: nowrap;
+    }
+  </style>
+</head>
+<body>
+  {% if doc.watermark %}
+  <div class="watermark watermark--{{ doc.watermark_kind }}"><span class="watermark-badge">{{ doc.watermark }}</span></div>
+  {% endif %}
+
+  <div class="brand-bar"></div>
+  <header class="signature-header">
+    <div class="brand-block">
+      <div class="brand-lockup-row">
+        {% if assets.lockup_dark %}
+        <img class="brand-logo" src="data:image/svg+xml;base64,{{ assets.lockup_dark }}" alt="آتی فرزام" />
+        {% endif %}
+        {% if assets.wedge_orange %}
+        <img class="brand-wedge" src="data:image/svg+xml;base64,{{ assets.wedge_orange }}" alt="" />
+        {% endif %}
+      </div>
+      <div class="seller-title-line">{{ seller.display_name }}</div>
+    </div>
+
+    <div class="doc-meta-block">
+      <div class="doc-title-row">
+        <h1 class="doc-title">{{ doc.title }}</h1>
+        {% if doc.badge_label and doc.badge_kind != 'return' %}
+        <span class="status-pill status-pill--{{ doc.badge_kind }}">{{ doc.badge_label }}</span>
+        {% endif %}
+      </div>
+      <div class="meta-grid">
+        <div class="meta-row">
+          <span class="meta-label">شماره فاکتور:</span>
+          <span class="meta-val"><span class="ltr mono">{{ doc.name }}</span></span>
+        </div>
+        <div class="meta-row">
+          <span class="meta-label">تاریخ صدور:</span>
+          <span class="meta-val num">{{ doc.posting_date_jalali }}</span>
+        </div>
+        {% if doc.due_date_jalali %}
+        <div class="meta-row">
+          <span class="meta-label">سررسید پرداخت:</span>
+          <span class="meta-val num">{{ doc.due_date_jalali }}</span>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </header>
+
+  {% if doc.is_return and doc.return_against %}
+  <div class="return-banner">
+    این سند به‌عنوان <strong>برگشت از فروش</strong> مرتبط با فاکتور اصلی
+    <span class="ltr mono"><strong>{{ doc.return_against }}</strong></span>
+    صادر شده است.
+  </div>
+  {% endif %}
+
+  <section class="parties">
+    <div class="party-card">
+      <div class="party-heading">
+        <span>مشخصات فروشنده</span>
+        <span class="party-tag">فروشنده</span>
+      </div>
+      <div class="party-name">{{ seller.display_name }}</div>
+      <div class="kv-list">
+        {% if seller.tax_id %}
+        <div class="kv-item"><span class="kv-key">شماره اقتصادی:</span><span class="kv-val"><span class="ltr mono">{{ seller.tax_id }}</span></span></div>
+        {% endif %}
+        {% if seller.registration_details %}
+        <div class="kv-item"><span class="kv-key">اطلاعات ثبتی:</span><span class="kv-val">{{ seller.registration_details }}</span></div>
+        {% endif %}
+        {% if seller.address %}
+        <div class="kv-item"><span class="kv-key">نشانی:</span><span class="kv-val">{{ seller.address }}</span></div>
+        {% endif %}
+        {% if seller.pincode %}
+        <div class="kv-item"><span class="kv-key">کد پستی:</span><span class="kv-val"><span class="ltr mono">{{ seller.pincode }}</span></span></div>
+        {% endif %}
+        {% if seller.phone %}
+        <div class="kv-item"><span class="kv-key">تلفن:</span><span class="kv-val"><span class="ltr mono">{{ seller.phone }}</span></span></div>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="party-card">
+      <div class="party-heading">
+        <span>مشخصات خریدار</span>
+        <span class="party-tag">{{ buyer.type_label }}</span>
+      </div>
+      <div class="party-name">{{ buyer.name }}</div>
+      <div class="kv-list">
+        {% if buyer.national_id %}
+        <div class="kv-item"><span class="kv-key">{{ buyer.national_id_label }}:</span><span class="kv-val"><span class="ltr mono">{{ buyer.national_id }}</span></span></div>
+        {% endif %}
+        {% if buyer.tax_id %}
+        <div class="kv-item"><span class="kv-key">شماره اقتصادی:</span><span class="kv-val"><span class="ltr mono">{{ buyer.tax_id }}</span></span></div>
+        {% endif %}
+        {% if buyer.registration_no %}
+        <div class="kv-item"><span class="kv-key">شماره ثبت:</span><span class="kv-val"><span class="ltr mono">{{ buyer.registration_no }}</span></span></div>
+        {% endif %}
+        {% if buyer.address %}
+        <div class="kv-item"><span class="kv-key">نشانی:</span><span class="kv-val">{{ buyer.address }}</span></div>
+        {% endif %}
+        {% if buyer.pincode %}
+        <div class="kv-item"><span class="kv-key">کد پستی:</span><span class="kv-val"><span class="ltr mono">{{ buyer.pincode }}</span></span></div>
+        {% endif %}
+        {% if buyer.phone %}
+        <div class="kv-item"><span class="kv-key">تلفن / همراه:</span><span class="kv-val"><span class="ltr mono">{{ buyer.phone }}</span></span></div>
+        {% endif %}
+      </div>
+    </div>
+  </section>
+
+  <section class="items-section">
+    <table class="items-table">
+      <thead>
+        <tr>
+          <th class="col-center">ردیف</th>
+          <th>شرح کالا یا خدمت</th>
+          <th class="col-center">تعداد</th>
+          <th class="col-center">واحد</th>
+          <th class="col-num">قیمت واحد</th>
+          {% if totals.has_row_discount %}
+          <th class="col-num">تخفیف</th>
+          {% endif %}
+          <th class="col-num">مبلغ ردیف</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in items %}
+        <tr>
+          <td class="col-idx num">{{ row.index_fa }}</td>
+          <td>
+            <div class="item-name">{{ row.item_name }}</div>
+            {% if row.item_code %}
+            <div class="item-code">کد: <span class="ltr mono">{{ row.item_code }}</span></div>
+            {% endif %}
+            {% if row.description %}
+            <div class="item-desc">{{ row.description }}</div>
+            {% endif %}
+            {% if row.serial_display == 'inline' and row.serials %}
+            <div class="item-serials-inline">
+              <span class="serial-label">سریال / <span class="ltr">IMEI</span> ({{ row.serial_count_fa }}):</span>
+              {% for sn in row.serials %}<span class="serial-chip">{{ sn }}</span>{% endfor %}
+            </div>
+            {% elif row.serial_display == 'appendix' and row.serials %}
+            <div class="item-serials-ref">
+              فهرست شناسه دستگاه‌ها در پیوست ({{ row.serial_count_fa }} دستگاه)
+            </div>
+            {% endif %}
+          </td>
+          <td class="col-qty num">{{ row.qty_fa }}</td>
+          <td class="col-uom">{{ row.uom_fa }}</td>
+          <td class="col-money num"><span class="money-num">{{ row.rate_fa }}</span></td>
+          {% if totals.has_row_discount %}
+          <td class="col-money num"><span class="money-num">{{ row.discount_fa }}</span></td>
+          {% endif %}
+          <td class="col-money col-money-strong num"><span class="money-num">{{ row.amount_fa }}</span></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    <div class="unit-note">کلیه مبالغ جدول به <strong>{{ totals.unit_label }}</strong> درج شده‌اند (معادل ریالی معتبر در ERPNext حفظ می‌شود).</div>
+  </section>
+
+  <section class="closing-block">
+    <div class="summary-grid">
+      <div class="summary-notes">
+        {% if options.words and totals.grand_total_words %}
+        <div class="words-box">
+          <div class="info-box-title">مبلغ نهایی به حروف</div>
+          <div class="words-text">{{ totals.grand_total_words }}</div>
+        </div>
+        {% endif %}
+
+        {% if options.payment and bank %}
+        <div class="info-box">
+          <div class="info-box-title">اطلاعات بانکی جهت پرداخت</div>
+          <div class="kv-list">
+            {% if bank.account_name %}
+            <div class="kv-item"><span class="kv-key">صاحب حساب:</span><span class="kv-val">{{ bank.account_name }}</span></div>
+            {% endif %}
+            {% if bank.bank %}
+            <div class="kv-item"><span class="kv-key">بانک:</span><span class="kv-val">{{ bank.bank }}</span></div>
+            {% endif %}
+            {% if bank.bank_account_no %}
+            <div class="kv-item"><span class="kv-key">شماره حساب:</span><span class="kv-val"><span class="ltr mono">{{ bank.bank_account_no }}</span></span></div>
+            {% endif %}
+            {% if bank.iban %}
+            <div class="kv-item"><span class="kv-key">شماره شبا:</span><span class="kv-val"><span class="ltr mono">{{ bank.iban }}</span></span></div>
+            {% endif %}
+          </div>
+        </div>
+        {% endif %}
+
+        {% if options.remarks and doc.remarks %}
+        <div class="info-box">
+          <div class="info-box-title">توضیحات</div>
+          <div class="remarks-text">{{ doc.remarks }}</div>
+        </div>
+        {% endif %}
+
+        {% if options.terms and doc.terms %}
+        <div class="info-box">
+          <div class="info-box-title">شرایط پرداخت و فروش</div>
+          <div class="remarks-text">{{ doc.terms }}</div>
+        </div>
+        {% endif %}
+      </div>
+
+      <div class="summary-totals">
+        <table class="totals-table">
+          <tbody>
+            <tr>
+              <td class="t-label">جمع اقلام</td>
+              <td class="t-val">{{ totals.items_total_fa }}</td>
+            </tr>
+            {% if totals.has_invoice_discount %}
+            <tr>
+              <td class="t-label">تخفیف فاکتور</td>
+              <td class="t-val">{{ totals.invoice_discount_fa }}</td>
+            </tr>
+            <tr>
+              <td class="t-label">مبلغ پس از تخفیف</td>
+              <td class="t-val">{{ totals.net_total_fa }}</td>
+            </tr>
+            {% endif %}
+            {% if totals.tax_lines and totals.tax_lines|length > 1 %}
+              {% for tline in totals.tax_lines %}
+              <tr>
+                <td class="t-label">{{ tline.label }}</td>
+                <td class="t-val">{{ tline.amount_fa }}</td>
+              </tr>
+              {% endfor %}
+            {% else %}
+            <tr>
+              <td class="t-label">{{ totals.tax_label }}</td>
+              <td class="t-val">{{ totals.tax_total_fa }}</td>
+            </tr>
+            {% endif %}
+            <tr class="t-grand">
+              <td class="t-label">مبلغ نهایی فاکتور</td>
+              <td class="t-val">{{ totals.grand_total_fa }}</td>
+            </tr>
+            {% if options.settlement and settlement.show %}
+            <tr class="t-settle">
+              <td class="t-label">وضعیت تسویه</td>
+              <td class="t-val">{{ settlement.label }}</td>
+            </tr>
+            <tr class="t-settle t-paid">
+              <td class="t-label">مبلغ پرداخت‌شده</td>
+              <td class="t-val">{{ settlement.paid_fa }}</td>
+            </tr>
+            <tr class="t-settle t-outstanding">
+              <td class="t-label">مانده قابل پرداخت</td>
+              <td class="t-val">{{ settlement.outstanding_fa }}</td>
+            </tr>
+            {% endif %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    {% if options.signatures %}
+    <div class="signatures">
+      <div class="sig-box">
+        <div class="sig-title">مهر و امضای فروشنده — {{ seller.display_name }}</div>
+        <div class="sig-hint">نام، امضا و مهر مجاز</div>
+      </div>
+      <div class="sig-box">
+        <div class="sig-title">مهر و امضای خریدار — {{ buyer.name }}</div>
+        <div class="sig-hint">تأیید دریافت کالا / خدمت</div>
+      </div>
+    </div>
+    {% endif %}
+  </section>
+
+  {% if appendix_groups %}
+  <section class="appendix-page">
+    <div class="brand-bar"></div>
+    <div class="appendix-header">
+      <div>
+        <h2 class="appendix-title">پیوست شناسه دستگاه‌ها (IMEI / Serial No)</h2>
+        <div class="appendix-sub">
+          پیوست فاکتور شماره <span class="ltr mono">{{ doc.name }}</span> · تاریخ صدور: {{ doc.posting_date_jalali }}
+        </div>
+      </div>
+      {% if assets.lockup_dark %}
+      <img class="brand-logo" src="data:image/svg+xml;base64,{{ assets.lockup_dark }}" alt="آتی فرزام" />
+      {% endif %}
+    </div>
+
+    {% for group in appendix_groups %}
+    <div class="appendix-group">
+      <div class="appendix-group-head">
+        <span class="appendix-group-name">{{ group.item_name }} {% if group.item_code %}<span class="muted">(<span class="ltr mono">{{ group.item_code }}</span>)</span>{% endif %}</span>
+        <span class="appendix-group-meta">تعداد: {{ group.count_fa }} دستگاه</span>
+      </div>
+      <table class="serial-grid">
+        <tbody>
+          {% for chunk in group.rows %}
+          <tr>
+            {% for cell in chunk %}
+            <td>
+              {% if cell %}
+              <div class="sg-cell">
+                <span class="sg-idx num">{{ cell.idx_fa }}</span>
+                <span class="sg-val">{{ cell.serial }}</span>
+              </div>
+              {% endif %}
+            </td>
+            {% endfor %}
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% endfor %}
+  </section>
+  {% endif %}
+</body>
+</html>

@@ -21,7 +21,9 @@ import {
   getDefaultCompany, getItemStockSummary, hasInventoryPermission, stockStatusColor, stockStatusLabel,
   type ItemStockSummary
 } from '../../services/inventoryService'
-import { formatLocalizedNumber, toPersianDigits } from '../../utils/localization'
+import { formatSalesAmount, hasSalesPermission, salesDocStatusColor, salesDocStatusLabel } from '../../services/salesService'
+import { listItemSalesInvoices, type LinkedSalesInvoiceSummary } from '../../services/signatureInvoiceService'
+import { formatJalaliDate, formatLocalizedNumber, toPersianDigits } from '../../utils/localization'
 
 const props = withDefaults(defineProps<{ itemId: string | null, kind?: ItemType }>(), { kind: 'product' })
 const emit = defineEmits<{ created: [id: string], cancel: [], verifyList: [name: string], busy: [saving: boolean], dirty: [value: boolean] }>()
@@ -46,6 +48,27 @@ const stockLoading = ref(false)
 const stockCanOpen = ref(false)
 const stockCanMovements = ref(false)
 let stockRequest = 0
+const salesAllowed = ref(false)
+const salesRows = ref<LinkedSalesInvoiceSummary[]>([])
+let salesRequest = 0
+
+watch(item, async (record, _, onCleanup) => {
+  let current = true
+  onCleanup(() => { current = false })
+  const request = ++salesRequest
+  salesRows.value = []
+  salesAllowed.value = false
+  if (!record || !record.is_sales_item) return
+  try {
+    const allowed = await hasSalesPermission('read').catch(() => false)
+    if (!current || request !== salesRequest || !allowed) return
+    salesAllowed.value = true
+    const rows = await listItemSalesInvoices(record.name, 8).catch(() => [] as LinkedSalesInvoiceSummary[])
+    if (current && request === salesRequest) salesRows.value = rows
+  } catch {
+    if (current && request === salesRequest) salesRows.value = []
+  }
+}, { immediate: true })
 
 const options = reactive<ItemFormOptions>({ itemGroups: [], uoms: [], warehouses: [], defaultCompany: '' })
 const form = reactive<ItemForm>({
@@ -444,6 +467,26 @@ async function submit() {
       </FzRecordSection>
 
       <ItemPrices class="fz-reveal" style="--fz-reveal-order: 3" :key="item.name" :item="item" :noun="noun" @busy="pricesSaving = $event" />
+
+      <FzRecordSection v-if="item.is_sales_item && salesAllowed && salesRows.length" class="fz-reveal"
+        style="--fz-reveal-order: 4" title="فاکتورهای فروش مرتبط" icon="i-lucide-receipt" data-testid="item-sales-section">
+        <ul class="divide-y divide-default text-sm">
+          <li v-for="inv in salesRows" :key="inv.name" class="flex flex-wrap items-center justify-between gap-2 py-2 first:pt-0 last:pb-0">
+            <div class="min-w-0 space-y-0.5">
+              <div class="flex flex-wrap items-center gap-2">
+                <RouterLink :to="{ name: 'sales-record', params: { id: inv.name } }" class="font-medium text-primary hover:underline">
+                  <bdi dir="ltr">{{ inv.name }}</bdi>
+                </RouterLink>
+                <UBadge :color="salesDocStatusColor(inv)" variant="subtle" size="sm">{{ salesDocStatusLabel(inv) }}</UBadge>
+              </div>
+              <p class="text-xs text-muted">
+                {{ inv.customer_name || inv.customer || '—' }} · {{ inv.posting_date ? formatJalaliDate(inv.posting_date) : '—' }}
+              </p>
+            </div>
+            <span class="font-medium tabular-nums">{{ formatSalesAmount(inv.grand_total, inv.currency) }}</span>
+          </li>
+        </ul>
+      </FzRecordSection>
     </template>
   </section>
 </template>

@@ -12,11 +12,14 @@ import FzRecordSection from '../farzam/FzRecordSection.vue'
 import FzRecordSkeleton from '../farzam/FzRecordSkeleton.vue'
 import FzSerialPickerModal from '../farzam/FzSerialPickerModal.vue'
 import SerialBulkInput from '../farzam/SerialBulkInput.vue'
+import FzInvoicePreviewModal from './FzInvoicePreviewModal.vue'
 import { focusFormError } from '../../composables/focusFormError'
 import { useCollapseMotion } from '../../composables/useCollapseMotion'
 import { confirmDiscard, useUnsavedForm } from '../../composables/useUnsavedForm'
 import { requiredSerialCount } from '../../services/inventoryService'
 import { todayIso, uomLabel } from '../../services/itemService'
+import { FrappeApiError } from '../../services/frappeClient'
+import { downloadSignatureInvoicePdf } from '../../services/signatureInvoiceService'
 import {
   amountToToman, cancelSalesDocument, checkSalesAvailability, createSalesReturnDraft,
   deleteSalesDocument, emptySalesContext, emptySalesItem, formatSalesAmount, formatSalesToman,
@@ -80,6 +83,13 @@ const returnRemarks = ref('')
 const returnError = ref('')
 const returnSaving = ref(false)
 const returnLines = ref<SalesReturnLineInput[]>([])
+const invoicePreviewOpen = ref(false)
+const issueAfterSubmit = ref(false)
+const pdfBusy = ref(false)
+const pdfError = ref('')
+const pdfNotice = ref('')
+const uncertainSubmit = ref(false)
+const submitThenIssuePending = ref(false)
 
 let contextPromise: Promise<boolean> | null = null
 let contextGeneration = 0
@@ -160,12 +170,41 @@ const settledText = computed(() => {
   return settled === null ? '—' : formatSalesAmount(settled, documentRecord.value.currency)
 })
 const canReturn = computed(() => Boolean(documentRecord.value && documentRecord.value.docstatus === 1 && !documentRecord.value.is_return && canCreate.value))
+const submitMenuItems = computed(() => [[
+  {
+    label: 'ثبت فروش و صدور فاکتور',
+    icon: 'i-lucide-file-down',
+    onSelect: () => { void requestSubmit(true) }
+  }
+]])
+const formSecondaryMenuItems = computed(() => [[
+  {
+    label: 'ذخیره و ثبت نهایی فروش',
+    icon: 'i-lucide-check',
+    onSelect: () => { void saveAndRequestSubmit(false) }
+  },
+  {
+    label: 'ثبت فروش و صدور فاکتور',
+    icon: 'i-lucide-file-down',
+    onSelect: () => { void saveAndRequestSubmit(true) }
+  }
+]])
 const menuItems = computed(() => [
   [{ label: 'بازگشت به فروش‌ها', icon: 'i-lucide-list', onSelect: () => { void router.push({ name: 'sales' }) } }],
-  ...(documentRecord.value ? [[{
-    label: 'چاپ استاندارد', icon: 'i-lucide-printer',
-    onSelect: () => { window.open(salesPrintUrl(documentRecord.value!.name), '_blank', 'noopener,noreferrer') }
-  }]] : []),
+  ...(documentRecord.value ? [[
+    {
+      label: 'پیش‌نمایش فاکتور فرزام', icon: 'i-lucide-eye',
+      onSelect: () => { invoicePreviewOpen.value = true }
+    },
+    {
+      label: 'دریافت PDF فاکتور', icon: 'i-lucide-file-down',
+      onSelect: () => { void triggerPdfDownload(documentRecord.value!.name) }
+    },
+    {
+      label: 'چاپ استاندارد ERPNext', icon: 'i-lucide-printer',
+      onSelect: () => { window.open(salesPrintUrl(documentRecord.value!.name), '_blank', 'noopener,noreferrer') }
+    }
+  ]] : []),
   ...(canDelete.value ? [[{
     label: 'حذف پیش‌نویس', icon: 'i-lucide-trash', color: 'error' as const,
     onSelect: () => { deleteError.value = ''; deleteOpen.value = true }
@@ -286,6 +325,10 @@ watch([() => props.documentId, refresh], async ([id], _, onCleanup) => {
   submitError.value = ''
   cancelError.value = ''
   savedNotice.value = ''
+  pdfError.value = ''
+  pdfNotice.value = ''
+  uncertainSubmit.value = false
+  issueAfterSubmit.value = false
   documentRecord.value = undefined
   linkedPayments.value = []
   linkedReturns.value = []
@@ -549,8 +592,37 @@ function validate(state: SalesForm) {
   return salesFormErrors(state)
 }
 
-async function save() {
+async function triggerPdfDownload(name: string) {
+  if (pdfBusy.value || !name) return
+  pdfBusy.value = true
+  pdfError.value = ''
+  pdfNotice.value = ''
+  try {
+    const filename = await downloadSignatureInvoicePdf(name)
+    pdfNotice.value = `فایل ${filename} دریافت شد.`
+  } catch (error) {
+    pdfError.value = error instanceof Error ? error.message : 'دریافت فایل PDF انجام نشد.'
+  } finally {
+    pdfBusy.value = false
+  }
+}
+
+async function saveAndRequestSubmit(issuePdf: boolean) {
   if (saving.value || formBusy.value) return
+  const errors = salesFormErrors(form.value)
+  if (errors.length) {
+    saveError.value = errors.map(e => e.message).join(' ')
+    return
+  }
+  submitThenIssuePending.value = issuePdf
+  const saved = await save()
+  if (saved && canSubmit.value) {
+    await requestSubmit(issuePdf)
+  }
+}
+
+async function save(): Promise<boolean> {
+  if (saving.value || formBusy.value) return false
   saving.value = true
   saveError.value = ''
   const previous = documentRecord.value
@@ -577,17 +649,20 @@ async function save() {
       skipNextLoadFor = result.name
       await router.replace({ name: 'sales-record', params: { id: result.name } })
     }
+    return true
   } catch (error) {
     saveError.value = salesError(error, 'ذخیرهٔ فاکتور فروش انجام نشد.')
+    return false
   } finally {
     saving.value = false
   }
 }
 
-async function requestSubmit() {
-  if (!documentRecord.value || dirty.value || editing.value || submitting.value) return
+async function requestSubmit(issuePdf = false) {
+  if (!documentRecord.value || dirty.value || editing.value || submitting.value || uncertainSubmit.value) return
   submitError.value = ''
   saveError.value = ''
+  issueAfterSubmit.value = issuePdf
   const loaded = await ensureContext()
   if (!loaded || !contextLoaded.value) {
     submitError.value = 'برای ثبت نهایی، تنظیمات شرکت و فروش باید از ERPNext بارگیری شود.'
@@ -608,9 +683,12 @@ async function requestSubmit() {
 }
 
 async function confirmSubmit() {
-  if (!documentRecord.value || submitting.value) return
+  if (!documentRecord.value || submitting.value || uncertainSubmit.value) return
   submitting.value = true
   submitError.value = ''
+  pdfError.value = ''
+  pdfNotice.value = ''
+  const shouldIssue = issueAfterSubmit.value
   try {
     const result = await submitSalesDocument(documentRecord.value)
     documentRecord.value = result
@@ -622,8 +700,17 @@ async function confirmSubmit() {
     submitOpen.value = false
     savedNotice.value = `فاکتور فروش «${result.name}» با موفقیت ثبت نهایی شد.`
     void loadLinkedData(result)
+    if (shouldIssue) {
+      invoicePreviewOpen.value = true
+      void triggerPdfDownload(result.name)
+    }
   } catch (error) {
-    submitError.value = salesError(error, 'ثبت نهایی فاکتور فروش انجام نشد.')
+    if (error instanceof FrappeApiError && (error.kind === 'network' || error.kind === 'timeout')) {
+      uncertainSubmit.value = true
+      submitError.value = 'پاسخ ثبت نهایی از ERPNext دریافت نشد. برای جلوگیری از ثبت تکراری، پیش از تلاش دوباره صفحه را بازخوانی کنید و وضعیت فاکتور را بررسی کنید.'
+    } else {
+      submitError.value = salesError(error, 'ثبت نهایی فاکتور فروش انجام نشد.')
+    }
   } finally {
     submitting.value = false
   }
@@ -889,7 +976,16 @@ async function submitReturnDraft() {
             </fieldset>
           </div>
           <FzFormActions submit-label="ذخیرهٔ پیش‌نویس" :saving="formBusy" :error="saveError"
-            error-title="خطا در ذخیرهٔ فروش" @cancel="cancelEdit(cancel)" />
+            error-title="خطا در ذخیرهٔ فروش" @cancel="cancelEdit(cancel)">
+            <template #secondary>
+              <UDropdownMenu v-if="canCreate || canSubmit" :items="formSecondaryMenuItems">
+                <UButton type="button" color="neutral" variant="outline" icon="i-lucide-chevron-down"
+                  class="fz-touch-target" :disabled="formBusy" data-testid="sales-form-more-submit">
+                  ثبت و صدور فاکتور
+                </UButton>
+              </UDropdownMenu>
+            </template>
+          </FzFormActions>
         </UForm>
       </FzRecordModal>
 
@@ -907,15 +1003,28 @@ async function submitReturnDraft() {
             </RouterLink>
           </template>
           <template #actions>
+            <UButton icon="i-lucide-eye" color="neutral" variant="outline" class="fz-touch-target"
+              data-testid="sales-invoice-preview-btn" @click="invoicePreviewOpen = true">
+              پیش‌نمایش فاکتور
+            </UButton>
             <UTooltip v-if="canEdit" text="ویرایش فاکتور">
               <UButton icon="i-lucide-pencil" color="neutral" variant="outline" class="fz-touch-target justify-center"
                 aria-label="ویرایش فاکتور" :loading="editLoading" :disabled="dirty || editing || saving || submitting || editLoading"
                 @click="startEdit" />
             </UTooltip>
-            <UButton v-if="canSubmit" icon="i-lucide-check" class="fz-touch-target"
-              :disabled="dirty || editing || submitting || saving || editLoading" @click="requestSubmit">
-              ثبت نهایی فروش
-            </UButton>
+            <div v-if="canSubmit" class="flex items-center">
+              <UButton icon="i-lucide-check" class="fz-touch-target rounded-e-none"
+                :disabled="dirty || editing || submitting || saving || editLoading || uncertainSubmit"
+                data-testid="sales-submit-btn" @click="requestSubmit(false)">
+                ثبت نهایی فروش
+              </UButton>
+              <UDropdownMenu :items="submitMenuItems">
+                <UButton icon="i-lucide-chevron-down" class="fz-touch-target rounded-s-none border-s border-white/25 px-2"
+                  aria-label="گزینه‌های ثبت نهایی و صدور فاکتور"
+                  :disabled="dirty || editing || submitting || saving || editLoading || uncertainSubmit"
+                  data-testid="sales-submit-more-btn" />
+              </UDropdownMenu>
+            </div>
             <UButton v-if="canReturn" icon="i-lucide-rotate-ccw" color="warning" variant="outline" class="fz-touch-target"
               @click="openReturnModal">
               برگشت از فروش
@@ -931,8 +1040,24 @@ async function submitReturnDraft() {
           </template>
         </FzRecordHeader>
 
+        <UAlert v-if="pdfError" role="alert" color="warning" variant="subtle"
+          title="فروش ثبت شده است، اما صدور فایل PDF انجام نشد"
+          :description="`${pdfError} فروش، موجودی و حسابداری دست‌نخورده باقی مانده‌اند و نیازی به ثبت دوباره نیست.`"
+          data-testid="sales-pdf-retry-alert">
+          <template #actions>
+            <UButton size="xs" color="warning" variant="outline" icon="i-lucide-file-down" :loading="pdfBusy"
+              data-testid="sales-pdf-retry-btn" @click="triggerPdfDownload(documentRecord.name)">
+              دریافت دوباره PDF
+            </UButton>
+          </template>
+        </UAlert>
+        <p v-else-if="pdfNotice" role="status" class="text-sm text-success">{{ pdfNotice }}</p>
         <UAlert v-if="saveError || submitError || cancelError" role="alert" title="عملیات فروش انجام نشد"
-          :description="submitError || cancelError || saveError" color="error" variant="subtle" />
+          :description="submitError || cancelError || saveError" color="error" variant="subtle">
+          <template v-if="uncertainSubmit" #actions>
+            <UButton size="xs" color="error" variant="outline" @click="refresh++">بازخوانی وضعیت فاکتور</UButton>
+          </template>
+        </UAlert>
         <UAlert v-else-if="canSubmit && contextLoaded && submissionIssues.length" color="warning" variant="subtle"
           title="ثبت نهایی تا رفع نواقص زیر مسدود است" :description="submissionIssues.join(' ')" />
 
@@ -1110,9 +1235,18 @@ async function submitReturnDraft() {
       </template>
     </UModal>
 
-    <FzConfirmDialog v-model:open="submitOpen" title="ثبت نهایی فاکتور فروش" confirm-color="primary"
-      :description="`پس از ثبت نهایی، موجودی اقلام انبارشونده و آثار مالی توسط ERPNext ثبت می‌شوند. آیا «${documentRecord?.name ?? ''}» را ثبت نهایی می‌کنید؟`"
-      confirm-label="ثبت نهایی فروش" :loading="submitting" :error="submitError" error-title="خطا در ثبت نهایی فروش" @confirm="confirmSubmit" />
+    <FzConfirmDialog v-model:open="submitOpen" :title="issueAfterSubmit ? 'ثبت نهایی فروش و صدور فاکتور' : 'ثبت نهایی فاکتور فروش'" confirm-color="primary"
+      :description="issueAfterSubmit
+        ? `پس از ثبت نهایی، موجودی و آثار مالی توسط ERPNext ثبت می‌شوند و سپس فاکتور فرزام نمایش و دانلود می‌شود. آیا «${documentRecord?.name ?? ''}» را ثبت نهایی می‌کنید؟`
+        : `پس از ثبت نهایی، موجودی اقلام انبارشونده و آثار مالی توسط ERPNext ثبت می‌شوند. آیا «${documentRecord?.name ?? ''}» را ثبت نهایی می‌کنید؟`"
+      :confirm-label="issueAfterSubmit ? 'ثبت فروش و صدور فاکتور' : 'ثبت نهایی فروش'" :loading="submitting" :error="submitError" error-title="خطا در ثبت نهایی فروش" @confirm="confirmSubmit" />
+    <FzInvoicePreviewModal
+      v-if="documentRecord"
+      v-model:open="invoicePreviewOpen"
+      :invoice-name="documentRecord.name"
+      :external-error="pdfError"
+      @retry-pdf="triggerPdfDownload(documentRecord.name)"
+    />
     <FzConfirmDialog v-model:open="cancelOpen" title="لغو فاکتور فروش" confirm-color="error"
       :description="`با لغو «${documentRecord?.name ?? ''}»، آثار انباری و مالی آن طبق قوانین ERPNext برگردانده می‌شوند. آیا ادامه می‌دهید؟`"
       confirm-label="لغو سند" :loading="cancelling" :error="cancelError" error-title="خطا در لغو فروش" @confirm="confirmCancel" />

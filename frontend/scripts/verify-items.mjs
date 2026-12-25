@@ -192,6 +192,9 @@ async function mockApi(context, options = {}) {
         if (options.companyFailure) return fail(route, 403, 'PermissionError')
         return route.fulfill({ json: { message: Object.keys(warehousesByCompany).map(name => ({ name })) } })
       }
+      if (body.doctype === 'Sales Invoice') {
+        return route.fulfill({ json: { message: [] } })
+      }
       assert.equal(body.doctype, 'Item')
       queries.push({ doctype: 'Item', filters, orFilters, start, limit })
       const data = items

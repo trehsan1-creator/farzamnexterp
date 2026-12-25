@@ -6,8 +6,10 @@ import FzDateInput from '../components/farzam/FzDateInput.vue'
 import FzListActions from '../components/farzam/FzListActions.vue'
 import FzListControls from '../components/farzam/FzListControls.vue'
 import FzViewToggle from '../components/farzam/FzViewToggle.vue'
+import FzInvoicePreviewModal from '../components/sales/FzInvoicePreviewModal.vue'
 import { useAuth } from '../composables/useAuth'
 import { useListMemory } from '../composables/useListMemory'
+import { downloadSignatureInvoicePdf } from '../services/signatureInvoiceService'
 import {
   deleteSalesDocument, formatSalesAmount, hasSalesPermission, listSalesCustomers, listSalesInvoices,
   SALES_DOC_STATUSES, SALES_PAGE_SIZE, SALES_SETTLEMENT_STATUSES, salesDocStatusColor, salesDocStatusLabel,
@@ -52,6 +54,30 @@ const deleteOpen = ref(false)
 const deleteTarget = ref<SalesListRow>()
 const deleteBusy = ref(false)
 const deleteError = ref('')
+const previewOpen = ref(false)
+const previewInvoice = ref('')
+const pdfBusyFor = ref('')
+const pdfError = ref('')
+
+function openInvoicePreview(name: string) {
+  previewInvoice.value = name
+  previewOpen.value = true
+}
+
+async function downloadRowPdf(name: string) {
+  if (pdfBusyFor.value) return
+  pdfBusyFor.value = name
+  pdfError.value = ''
+  listNotice.value = ''
+  try {
+    const filename = await downloadSignatureInvoicePdf(name)
+    listNotice.value = `فایل ${filename} دریافت شد.`
+  } catch (error) {
+    pdfError.value = error instanceof Error ? error.message : 'دریافت فایل PDF انجام نشد.'
+  } finally {
+    pdfBusyFor.value = ''
+  }
+}
 
 const dateError = computed(() => Boolean(dateFrom.value && dateTo.value && dateFrom.value > dateTo.value))
 const filterCount = computed(() => [customer.value, docStatus.value, settlement.value, dateFrom.value, dateTo.value]
@@ -241,6 +267,9 @@ async function confirmDelete() {
 
       <div :aria-busy="isUpdating">
         <p v-if="listNotice" role="status" class="px-3 pt-3 text-sm text-success sm:px-4">{{ listNotice }}</p>
+        <div v-if="pdfError" class="px-3 pt-3 sm:px-4">
+          <UAlert role="alert" color="error" variant="subtle" :description="pdfError" />
+        </div>
         <div v-if="loading && !rows.length && !listError" role="status" class="fz-skeleton-delayed grid gap-3 p-4">
           <span class="text-sm text-muted">در حال بارگیری فروش‌ها…</span>
           <USkeleton v-for="line in 3" :key="line" class="h-10 w-full rounded-fz-control" />
@@ -258,14 +287,14 @@ async function confirmDelete() {
         <template v-else>
           <div class="fz-list-refreshing" :class="{ 'is-refreshing': isUpdating && !!rows.length }">
             <UTable v-if="view === 'table'" :data="rows" :columns="columns" data-testid="sales-records-table"
-              :ui="{ base: 'w-full min-w-0', th: 'px-2.5 py-2.5 text-xs font-semibold whitespace-nowrap lg:px-3 lg:text-sm', td: 'px-2.5 py-2.5 text-xs whitespace-nowrap lg:px-3 lg:text-sm' }">
+              :ui="{ base: 'w-full min-w-0', th: 'px-2 py-2.5 text-xs font-semibold whitespace-nowrap xl:px-2.5 xl:text-sm', td: 'px-2 py-2.5 text-xs whitespace-nowrap xl:px-2.5 xl:text-sm' }">
               <template #name-cell="{ row }">
-                <UButton :to="recordTo(row.original)" variant="link" color="primary" class="fz-touch-target max-w-full px-0 text-start text-xs font-semibold lg:text-sm">
+                <UButton :to="recordTo(row.original)" variant="link" color="primary" class="fz-touch-target max-w-full px-0 text-start text-xs font-semibold xl:text-sm">
                   <bdi dir="ltr" class="whitespace-nowrap">{{ row.original.name }}</bdi>
                 </UButton>
               </template>
               <template #customer_name-cell="{ row }">
-                <span class="block max-w-44 whitespace-normal wrap-anywhere"><bdi dir="auto">{{ row.original.customer_name || row.original.customer }}</bdi></span>
+                <span class="block max-w-36 whitespace-normal wrap-anywhere"><bdi dir="auto">{{ row.original.customer_name || row.original.customer }}</bdi></span>
               </template>
               <template #posting_date-cell="{ row }">{{ row.original.posting_date ? formatJalaliDate(row.original.posting_date) : '—' }}</template>
               <template #grand_total-cell="{ row }"><span class="tabular-nums font-medium">{{ formatSalesAmount(row.original.grand_total, row.original.currency) }}</span></template>
@@ -281,12 +310,26 @@ async function confirmDelete() {
                 <span v-else class="text-muted">—</span>
               </template>
               <template #actions-cell="{ row }">
-                <FzListActions :view-to="recordTo(row.original)" :edit-to="editTo(row.original)"
-                  :can-edit="writeAllowed" :can-delete="deleteAllowed"
-                  :edit-disabled="!canEditRow(row.original)" :delete-disabled="!canDeleteRow(row.original)"
-                  edit-hint="فقط پیش‌نویس فروش قابل ویرایش است" delete-hint="فقط پیش‌نویس فروش قابل حذف است"
-                  :view-label="viewLabel(row.original)" :edit-label="editLabel(row.original)" :delete-label="deleteLabel(row.original)"
-                  @delete="openDelete(row.original)" />
+                <div class="flex items-center">
+                  <UTooltip :text="`پیش‌نمایش و چاپ فاکتور ${row.original.name}`">
+                    <UButton icon="i-lucide-file-text" variant="ghost" color="primary" size="xs"
+                      class="min-h-9 min-w-9 justify-center" :aria-label="`پیش‌نمایش فاکتور ${row.original.name}`"
+                      :data-testid="`sales-row-preview-${row.original.name}`"
+                      @click="openInvoicePreview(row.original.name)" />
+                  </UTooltip>
+                  <UTooltip :text="`دریافت PDF فاکتور ${row.original.name}`">
+                    <UButton icon="i-lucide-file-down" variant="ghost" color="neutral" size="xs"
+                      class="min-h-9 min-w-9 justify-center" :aria-label="`دریافت PDF ${row.original.name}`"
+                      :loading="pdfBusyFor === row.original.name" :disabled="Boolean(pdfBusyFor)"
+                      @click="downloadRowPdf(row.original.name)" />
+                  </UTooltip>
+                  <FzListActions :view-to="recordTo(row.original)" :edit-to="editTo(row.original)"
+                    :can-edit="writeAllowed" :can-delete="deleteAllowed"
+                    :edit-disabled="!canEditRow(row.original)" :delete-disabled="!canDeleteRow(row.original)"
+                    edit-hint="فقط پیش‌نویس فروش قابل ویرایش است" delete-hint="فقط پیش‌نویس فروش قابل حذف است"
+                    :view-label="viewLabel(row.original)" :edit-label="editLabel(row.original)" :delete-label="deleteLabel(row.original)"
+                    @delete="openDelete(row.original)" />
+                </div>
               </template>
             </UTable>
             <div v-else class="grid gap-3 p-3 sm:grid-cols-2 xl:grid-cols-3" data-testid="sales-records-cards" role="list" aria-label="فروش‌ها">
@@ -312,7 +355,18 @@ async function confirmDelete() {
                   <div><dt class="text-muted">تسویه‌شده</dt><dd class="tabular-nums text-default">{{ settledText(row) }}</dd></div>
                   <div><dt class="text-muted">مانده</dt><dd class="tabular-nums text-default">{{ outstandingText(row) }}</dd></div>
                 </dl>
-                <div class="mt-auto flex justify-end border-t border-default pt-1.5">
+                <div class="mt-auto flex items-center justify-end gap-0.5 border-t border-default pt-1.5">
+                  <UTooltip :text="`پیش‌نمایش فاکتور ${row.name}`">
+                    <UButton icon="i-lucide-file-text" variant="ghost" color="primary" size="sm"
+                      class="min-h-11 min-w-11 justify-center" :aria-label="`پیش‌نمایش فاکتور ${row.name}`"
+                      @click="openInvoicePreview(row.name)" />
+                  </UTooltip>
+                  <UTooltip :text="`دریافت PDF فاکتور ${row.name}`">
+                    <UButton icon="i-lucide-file-down" variant="ghost" color="neutral" size="sm"
+                      class="min-h-11 min-w-11 justify-center" :aria-label="`دریافت PDF ${row.name}`"
+                      :loading="pdfBusyFor === row.name" :disabled="Boolean(pdfBusyFor)"
+                      @click="downloadRowPdf(row.name)" />
+                  </UTooltip>
                   <FzListActions :view-to="recordTo(row)" :edit-to="editTo(row)"
                     :can-edit="writeAllowed" :can-delete="deleteAllowed"
                     :edit-disabled="!canEditRow(row)" :delete-disabled="!canDeleteRow(row)"
@@ -343,5 +397,6 @@ async function confirmDelete() {
     <FzConfirmDialog v-model:open="deleteOpen" title="حذف فروش"
       :description="`فقط پیش‌نویس «${deleteTarget?.name ?? ''}» حذف می‌شود و هیچ سند ثبت‌شده‌ای حذف نخواهد شد.`"
       confirm-label="حذف پیش‌نویس" :loading="deleteBusy" :error="deleteError" error-title="خطا در حذف فروش" @confirm="confirmDelete" />
+    <FzInvoicePreviewModal v-model:open="previewOpen" :invoice-name="previewInvoice" />
   </div>
 </template>

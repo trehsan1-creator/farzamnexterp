@@ -1,12 +1,14 @@
 import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import ui from '@nuxt/ui/vite'
+import { farzamSignatureInvoicePlugin } from './scripts/signature-invoice-middleware.mjs'
 
 const FRAPPE_TARGET = 'http://127.0.0.1:8080'
 const FRAPPE_SITE = 'farzam.localhost'
 
 export default defineConfig({
   plugins: [
+    farzamSignatureInvoicePlugin(),
     vue(),
     ui({
       icon: {
@@ -21,7 +23,9 @@ export default defineConfig({
             'i-lucide-history', 'i-lucide-package-plus', 'i-lucide-package-minus', 'i-lucide-arrow-left-right',
             'i-lucide-clipboard-check', 'i-lucide-undo-2', 'i-lucide-bell-ring',
             'i-lucide-list-ordered', 'i-lucide-file-text', 'i-lucide-refresh-cw', 'i-lucide-chevron-left',
-            'i-lucide-receipt', 'i-lucide-printer', 'i-lucide-rotate-ccw', 'i-lucide-list-checks', 'i-lucide-banknote'
+            'i-lucide-receipt', 'i-lucide-printer', 'i-lucide-rotate-ccw', 'i-lucide-list-checks', 'i-lucide-banknote',
+            'i-lucide-file-down', 'i-lucide-sliders-horizontal', 'i-lucide-zoom-in', 'i-lucide-zoom-out',
+            'i-lucide-eye', 'i-lucide-chevron-down'
           ]
         }
       },

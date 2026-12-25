@@ -1,8 +1,16 @@
 # Farzam Next ERP - Changelog
 
-> نسخه توسعهٔ محلی `01.04.00` بر مبنای نسخهٔ `01.03.00` است.
+> نسخه توسعهٔ محلی `01.05.00` بر مبنای نسخهٔ `01.04.00` است.
 
 ---
+
+## [01.05.00] — Farzam Signature Invoice (2026-12-25)
+
+- **فاکتور اختصاصی فرزام (`MISSION 08.01`):** افزودن قالب واحد سرورمحور و کاملاً آفلاین (`print/farzam_signature_invoice/`) مبتنی بر `Sales Invoice` استاندارد ERPNext v15 با موتور **WeasyPrint 70.0** و استفادهٔ یکپارچه از فونت اصلی **`Peyda`** در تمام بخش‌ها (متن‌ها، اعداد، کدها، پاورقی و سریال/IMEI، بدون fallback/DejaVu).
+- **قابلیت‌های هوشمند و امن:** تفکیک خریدار حقیقی/حقوقی، مبلغ نهایی به حروف فارسی دقیق، واترمارک غیرقابل‌حذف `پیش‌نویس`/`ابطال‌شده`، بنر برگشت از فروش، پیوست ۳ ستونهٔ هوشمند سریال/IMEI (آزموده‌شده تا ۵۰۰ سریال در ۵ صفحه)، محافظت XSS و escape رشته‌های CSS `@page`، و مسدودسازی کامل منابع شبکهٔ خارجی.
+- **مسیر مجوزمحور و اصلاح زنده:** افزودن میان‌افزار `/__farzam_invoice/:name` (`frontend/scripts/signature-invoice-middleware.mjs`) با کنترل مجوز واقعی کاربر (`read` + `has_permission('print')` از طریق `GET`) و دانلود `Farzam-Invoice-<NAME>.pdf`.
+- **یکپارچه‌سازی رابط کاربری:** افزودن `FzInvoicePreviewModal.vue` (بوم همیشه سفید در هر دو تم، مقیاس A4 صحیح در موبایل، بزرگ‌نمایی، چاپ تمیز و تنظیمات نمایشی)، جریان `ثبت فروش و صدور فاکتور` با حفظ فروش ثبت‌شده در خطای PDF، دکمه‌های سریع پیش‌نمایش/PDF در جدول دسکتاپ `/app/sales` (فشرده‌شده بدون اسکرول افقی)، و بخش‌های مجوزمحور «فاکتورهای فروش» در پروندهٔ مشتری و کالا.
+- **مستندسازی و آزمون:** افزودن استاندارد اسناد چاپی به `docs/DESIGN_SYSTEM.md`، به‌روزرسانی `HANDOFF`/`TASKS`/`PROJECT_STATE`؛ تأیید `test_renderer.py` (۵/۵)، ۹ نمونه PDF واقعی، `verify-signature-invoice.mjs`، `verify-sales.mjs` (۶/۶)، `verify-items.mjs --mock-only`، `verify-customers.mjs --ux04-only` (۹/۹) و `check.mjs --full` (۹/۹).
 
 ## [01.04.00] — Simplified Sales and Inventory Serial Integration (2026-12-25)
 
