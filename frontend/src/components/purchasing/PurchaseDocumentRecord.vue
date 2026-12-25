@@ -10,6 +10,13 @@ import FzRecordHeader from '../farzam/FzRecordHeader.vue'
 import FzRecordModal from '../farzam/FzRecordModal.vue'
 import FzRecordSection from '../farzam/FzRecordSection.vue'
 import FzRecordSkeleton from '../farzam/FzRecordSkeleton.vue'
+import TreasuryPaymentModal from '../treasury/TreasuryPaymentModal.vue'
+import {
+  emptyTreasuryContext,
+  hasTreasuryPermission,
+  loadTreasuryContext,
+  type TreasuryContext
+} from '../../services/treasuryService'
 import { focusFormError } from '../../composables/focusFormError'
 import { useCollapseMotion } from '../../composables/useCollapseMotion'
 import { confirmDiscard, useUnsavedForm } from '../../composables/useUnsavedForm'
@@ -51,6 +58,20 @@ const refresh = ref(0)
 const submitOpen = ref(false)
 const deleteOpen = ref(false)
 const deleteError = ref('')
+const payModalOpen = ref(false)
+const canPayPurchase = ref(false)
+const treasuryContext = ref<TreasuryContext>(emptyTreasuryContext())
+
+async function openPayModal() {
+  if (!documentRecord.value) return
+  treasuryContext.value = await loadTreasuryContext(documentRecord.value.company)
+  payModalOpen.value = true
+}
+
+function onPurchasePaid() {
+  savedNotice.value = 'پرداخت وجه ثبت شد و مانده خرید از ERPNext به‌روزرسانی می‌شود.'
+  refresh.value++
+}
 let contextPromise: Promise<boolean> | null = null
 let contextGeneration = 0
 let skipNextLoadFor = ''
@@ -203,6 +224,9 @@ watch([() => props.documentId, refresh], async ([id], _, onCleanup) => {
       canEdit.value = write && editable
       canSubmit.value = submit && editable
       canDelete.value = remove && data.docstatus === 0
+      canPayPurchase.value = data.docstatus === 1 && Number(data.outstanding_amount ?? 0) > 0
+        ? await hasTreasuryPermission('Payment Entry', 'create').catch(() => false)
+        : false
       if (route.query.edit === '1' && canEdit.value) await startEdit()
     }
   } catch (error) {
@@ -544,6 +568,11 @@ async function confirmDelete() {
                 aria-label="ویرایش خرید" :loading="editLoading" :disabled="dirty || editing || saving || submitting || editLoading"
                 @click="startEdit" />
             </UTooltip>
+            <UButton v-if="canPayPurchase && documentRecord.docstatus === 1 && Number(documentRecord.outstanding_amount ?? 0) > 0"
+              icon="i-lucide-arrow-up-right" color="primary" variant="soft" class="fz-touch-target"
+              data-testid="purchase-pay-btn" @click="openPayModal">
+              ثبت پرداخت وجه
+            </UButton>
             <UButton v-if="canSubmit" icon="i-lucide-check" class="fz-touch-target"
               :disabled="dirty || editing || submitting || saving || editLoading" @click="requestSubmit">
               ثبت نهایی
@@ -617,5 +646,15 @@ async function confirmDelete() {
     <FzConfirmDialog v-model:open="deleteOpen" title="حذف خرید"
       :description="`فقط این پیش‌نویس حذف می‌شود و هیچ سند ثبت‌شده‌ای حذف نخواهد شد. آیا «${documentRecord?.name ?? ''}» را حذف می‌کنید؟`"
       confirm-label="حذف پیش‌نویس" :loading="deleting" :error="deleteError" error-title="خطا در حذف پیش‌نویس" @confirm="confirmDelete" />
+    <TreasuryPaymentModal
+      v-if="documentRecord"
+      v-model:open="payModalOpen"
+      :context="treasuryContext"
+      mode="Pay"
+      prefill-party-type="Supplier"
+      :prefill-party="documentRecord.supplier"
+      :prefill-invoice="documentRecord.name"
+      @saved="onPurchasePaid"
+    />
   </section>
 </template>

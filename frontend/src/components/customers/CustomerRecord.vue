@@ -14,6 +14,19 @@ import FzRecordSection from '../farzam/FzRecordSection.vue'
 import FzRecordSkeleton from '../farzam/FzRecordSkeleton.vue'
 import CustomerRelations from './CustomerRelations.vue'
 import FzInvoicePreviewModal from '../sales/FzInvoicePreviewModal.vue'
+import TreasuryPaymentModal from '../treasury/TreasuryPaymentModal.vue'
+import {
+  emptyTreasuryContext,
+  formatTreasuryAmount,
+  hasTreasuryPermission,
+  listPartyPayments,
+  loadTreasuryContext,
+  paymentAmountForDisplay,
+  paymentTypeColor,
+  paymentTypeLabel,
+  type PaymentListRow,
+  type TreasuryContext
+} from '../../services/treasuryService'
 import {
   CUSTOMER_TYPES, customerError, customerGroupLabel, customerIdentityErrors, customerTypeLabel, deleteCustomer,
   deletePartyError, getCustomer, hasCustomerPermission, isCustomerSaveUncertain, listCustomerChoices, saveCustomer,
@@ -79,6 +92,41 @@ const salesLoading = ref(false)
 const salesRows = ref<LinkedSalesInvoiceSummary[]>([])
 const previewOpen = ref(false)
 const previewInvoice = ref('')
+const paymentAllowed = ref(false)
+const paymentCreateAllowed = ref(false)
+const partyPayments = ref<PaymentListRow[]>([])
+const payModalOpen = ref(false)
+const treasuryContext = ref<TreasuryContext>(emptyTreasuryContext())
+
+async function openPartyPaymentModal() {
+  if (!customer.value) return
+  treasuryContext.value = await loadTreasuryContext()
+  payModalOpen.value = true
+}
+
+function onPartyPaymentSaved() {
+  savedNotice.value = isSupplier.value ? 'پرداخت وجه ثبت شد.' : 'دریافت وجه ثبت شد.'
+  refresh.value++
+}
+
+watch(customer, async (record, _, onCleanup) => {
+  let current = true
+  onCleanup(() => { current = false })
+  partyPayments.value = []
+  paymentAllowed.value = false
+  paymentCreateAllowed.value = false
+  if (!record) return
+  const [canRead, canCreate] = await Promise.all([
+    hasTreasuryPermission('Payment Entry', 'read').catch(() => false),
+    hasTreasuryPermission('Payment Entry', 'create').catch(() => false)
+  ])
+  if (!current) return
+  paymentAllowed.value = canRead
+  paymentCreateAllowed.value = canCreate
+  if (!canRead) return
+  const rows = await listPartyPayments(props.party, record.name, 8)
+  if (current) partyPayments.value = rows
+}, { immediate: true })
 
 function openInvoicePreview(name: string) {
   previewInvoice.value = name
@@ -404,12 +452,47 @@ const nameLabel = computed(() => ({
         </ul>
       </FzRecordSection>
 
+      <FzRecordSection v-if="paymentAllowed && (partyPayments.length || paymentCreateAllowed)" class="fz-reveal"
+        style="--fz-reveal-order: 3.5" :title="isSupplier ? 'سوابق پرداخت به تأمین‌کننده' : 'سوابق دریافت از مشتری'" icon="i-lucide-landmark" data-testid="party-payments-section">
+        <template #actions>
+          <UButton v-if="paymentCreateAllowed" size="xs" color="primary" variant="soft"
+            :icon="isSupplier ? 'i-lucide-arrow-up-right' : 'i-lucide-arrow-down-left'"
+            @click="openPartyPaymentModal">
+            {{ isSupplier ? 'ثبت پرداخت وجه' : 'ثبت دریافت وجه' }}
+          </UButton>
+        </template>
+        <p v-if="!partyPayments.length" class="text-sm text-muted">هنوز سند دریافت یا پرداختی برای این طرف حساب ثبت نشده است.</p>
+        <ul v-else class="divide-y divide-default text-sm">
+          <li v-for="pay in partyPayments" :key="pay.name" class="flex flex-wrap items-center justify-between gap-2 py-2">
+            <div class="min-w-0">
+              <div class="flex items-center gap-2">
+                <RouterLink :to="{ name: 'treasury-payment', params: { id: pay.name } }" class="font-medium text-primary hover:underline">
+                  <bdi dir="ltr">{{ pay.name }}</bdi>
+                </RouterLink>
+                <UBadge :color="paymentTypeColor(pay.payment_type)" variant="subtle" size="sm">{{ paymentTypeLabel(pay.payment_type) }}</UBadge>
+              </div>
+              <p class="text-xs text-muted">{{ formatJalaliDate(pay.posting_date) }}</p>
+            </div>
+            <strong class="tabular-nums">{{ formatTreasuryAmount(paymentAmountForDisplay(pay)) }}</strong>
+          </li>
+        </ul>
+      </FzRecordSection>
+
       <FzRecordSection class="fz-reveal" style="--fz-reveal-order: 4" title="توضیحات" icon="i-lucide-notebook-pen">
         <p v-if="customer.customer_details" class="whitespace-pre-wrap text-sm wrap-anywhere">{{ customer.customer_details }}</p>
         <p v-else class="text-sm text-muted">توضیحی ثبت نشده است.</p>
       </FzRecordSection>
 
       <FzInvoicePreviewModal v-model:open="previewOpen" :invoice-name="previewInvoice" />
+      <TreasuryPaymentModal
+        v-if="customer"
+        v-model:open="payModalOpen"
+        :context="treasuryContext"
+        :mode="isSupplier ? 'Pay' : 'Receive'"
+        :prefill-party-type="party"
+        :prefill-party="customer.name"
+        @saved="onPartyPaymentSaved"
+      />
 
       <FzConfirmDialog
         v-model:open="deleteOpen" :title="`حذف ${partyLabel}`"

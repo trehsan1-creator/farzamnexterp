@@ -77,6 +77,14 @@ export const ACTIVE_NAV_ITEMS: FarzamNavItem[] = [
     icon: 'i-lucide-receipt',
     permissionKey: 'Sales Invoice',
     description: 'فروش مستقیم ردیاب، لایسنس و خدمات، تخفیف، ارزش افزوده و برگشت از فروش'
+  },
+  {
+    id: 'treasury',
+    label: 'خزانه‌داری',
+    to: { name: 'treasury' },
+    icon: 'i-lucide-landmark',
+    permissionKey: 'Payment Entry',
+    description: 'دریافت، پرداخت، انتقال وجه، حساب‌های بانکی، صندوق‌ها، تنخواه، مطالبات و بدهی‌ها'
   }
 ]
 
@@ -105,7 +113,6 @@ export const APPROVED_MODULES_BLUEPRINT: FarzamFutureModuleMeta[] = [
   { id: 'subscriptions', label: 'اشتراک‌ها', erpnextReference: 'Custom DocType (TBD)', phase: 'planned' },
   { id: 'contracts', label: 'قراردادها', erpnextReference: 'DocType: Contract', phase: 'planned' },
   { id: 'accounting', label: 'حسابداری', erpnextReference: 'Workspace: Accounting', phase: 'planned' },
-  { id: 'treasury', label: 'خزانه‌داری', erpnextReference: 'DocType: Payment Entry / Bank', phase: 'planned' },
   { id: 'hr', label: 'منابع انسانی', erpnextReference: 'Workspace: HR', phase: 'planned' },
   { id: 'devices', label: 'تجهیزات ردیابی', erpnextReference: 'Serial No + Custom Fields (TBD)', phase: 'planned' },
   { id: 'simcards', label: 'سیم‌کارت‌ها', erpnextReference: 'Custom DocType (TBD)', phase: 'planned' },

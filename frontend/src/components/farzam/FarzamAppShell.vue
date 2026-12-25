@@ -16,6 +16,7 @@ import { hasItemPermission } from '../../services/itemService'
 import { hasPurchasePermission } from '../../services/purchaseService'
 import { hasInventoryPermission } from '../../services/inventoryService'
 import { hasSalesPermission } from '../../services/salesService'
+import { hasTreasuryPermission } from '../../services/treasuryService'
 import FzSignatureCurve from './FzSignatureCurve.vue'
 import FarzamBrandLockup from './FarzamBrandLockup.vue'
 import FarzamColorModeButton from './FarzamColorModeButton.vue'
@@ -76,11 +77,18 @@ watch(auth.user, async (user, _, onCleanup) => {
   sessionPermissionKeys.value = new Set()
   permissionsPending.value = Boolean(user)
   if (!user) return
-  const doctypes = ['Customer', 'Supplier', 'Item', 'Purchase Invoice', 'Inventory', 'Sales Invoice'] as const
+  const doctypes = ['Customer', 'Supplier', 'Item', 'Purchase Invoice', 'Inventory', 'Sales Invoice', 'Payment Entry'] as const
   const allowed = await Promise.all(doctypes.map(doctype => {
     if (doctype === 'Item') return hasItemPermission('read').catch(() => false)
     if (doctype === 'Customer' || doctype === 'Supplier') return hasCustomerPermission(doctype, 'read').catch(() => false)
     if (doctype === 'Sales Invoice') return hasSalesPermission('read').catch(() => false)
+    if (doctype === 'Payment Entry') {
+      return Promise.all([
+        hasTreasuryPermission('Payment Entry', 'read'),
+        hasTreasuryPermission('Bank Account', 'read'),
+        hasTreasuryPermission('Account', 'read')
+      ]).then(results => results.some(Boolean)).catch(() => false)
+    }
     if (doctype === 'Inventory') {
       return Promise.all([
         hasInventoryPermission('Bin', 'read'),
@@ -106,6 +114,7 @@ const isActive = (item: FarzamNavItem) => route.path === router.resolve(item.to)
   || (item.to.name === 'purchasing' && route.name === 'purchase-record')
   || (item.to.name === 'sales' && route.name === 'sales-record')
   || (item.to.name === 'inventory' && ['inventory', 'inventory-item-record', 'inventory-operation'].includes(String(route.name ?? '')))
+  || (item.to.name === 'treasury' && ['treasury', 'treasury-account', 'treasury-payment'].includes(String(route.name ?? '')))
 
 function closeMobileAndNavigate(to: FarzamNavItem['to']) {
   sidebarOpen.value = false

@@ -13,6 +13,13 @@ import FzRecordSkeleton from '../farzam/FzRecordSkeleton.vue'
 import FzSerialPickerModal from '../farzam/FzSerialPickerModal.vue'
 import SerialBulkInput from '../farzam/SerialBulkInput.vue'
 import FzInvoicePreviewModal from './FzInvoicePreviewModal.vue'
+import TreasuryPaymentModal from '../treasury/TreasuryPaymentModal.vue'
+import {
+  emptyTreasuryContext,
+  hasTreasuryPermission,
+  loadTreasuryContext,
+  type TreasuryContext
+} from '../../services/treasuryService'
 import { focusFormError } from '../../composables/focusFormError'
 import { useCollapseMotion } from '../../composables/useCollapseMotion'
 import { confirmDiscard, useUnsavedForm } from '../../composables/useUnsavedForm'
@@ -27,7 +34,7 @@ import {
   listInvoiceSerials, listLinkedPayments, listLinkedReturns, listLinkedStockLedger,
   loadCustomerContactsAndAddresses, loadSalesContext, loadSalesTaxes, needsStockUpdate, newSalesForm,
   salesDocStatusColor, salesDocStatusLabel, salesError, salesFinancialPreview, salesFormErrors,
-  salesPrintUrl, salesRowTotal, salesSettledAmount, salesSettlementInfo, salesSubmissionIssues,
+  salesRowTotal, salesSettledAmount, salesSettlementInfo, salesSubmissionIssues,
   saveSalesDocument, submitSalesDocument, toSalesForm,
   type LinkedPaymentRow, type LinkedReturnRow, type LinkedStockRow, type SalesAddressChoice,
   type SalesApplyDiscountOn, type SalesContactChoice, type SalesContext, type SalesDiscountMode,
@@ -90,6 +97,20 @@ const pdfError = ref('')
 const pdfNotice = ref('')
 const uncertainSubmit = ref(false)
 const submitThenIssuePending = ref(false)
+const receiveOpen = ref(false)
+const canReceivePayment = ref(false)
+const treasuryContext = ref<TreasuryContext>(emptyTreasuryContext())
+
+async function openReceiveModal() {
+  if (!documentRecord.value) return
+  treasuryContext.value = await loadTreasuryContext(documentRecord.value.company)
+  receiveOpen.value = true
+}
+
+function onPaymentReceived() {
+  savedNotice.value = 'دریافت وجه ثبت شد و مانده فاکتور از ERPNext به‌روزرسانی می‌شود.'
+  refresh.value++
+}
 
 let contextPromise: Promise<boolean> | null = null
 let contextGeneration = 0
@@ -199,10 +220,6 @@ const menuItems = computed(() => [
     {
       label: 'دریافت PDF فاکتور', icon: 'i-lucide-file-down',
       onSelect: () => { void triggerPdfDownload(documentRecord.value!.name) }
-    },
-    {
-      label: 'چاپ استاندارد ERPNext', icon: 'i-lucide-printer',
-      onSelect: () => { window.open(salesPrintUrl(documentRecord.value!.name), '_blank', 'noopener,noreferrer') }
     }
   ]] : []),
   ...(canDelete.value ? [[{
@@ -371,6 +388,11 @@ watch([() => props.documentId, refresh], async ([id], _, onCleanup) => {
       canSubmit.value = submit && data.docstatus === 0 && data.currency === 'IRR'
       canDelete.value = remove && data.docstatus === 0
       canCancel.value = cancel && data.docstatus === 1
+      if (data.docstatus === 1 && !data.is_return && Number(data.outstanding_amount ?? 0) > 0) {
+        canReceivePayment.value = await hasTreasuryPermission('Payment Entry', 'create').catch(() => false)
+      } else {
+        canReceivePayment.value = false
+      }
       void loadLinkedData(data)
       if (route.query.edit === '1' && canEdit.value) await startEdit()
     }
@@ -1025,6 +1047,11 @@ async function submitReturnDraft() {
                   data-testid="sales-submit-more-btn" />
               </UDropdownMenu>
             </div>
+            <UButton v-if="canReceivePayment && documentRecord.docstatus === 1 && !documentRecord.is_return && Number(documentRecord.outstanding_amount ?? 0) > 0"
+              icon="i-lucide-arrow-down-left" color="success" variant="soft" class="fz-touch-target"
+              data-testid="sales-receive-payment-btn" @click="openReceiveModal">
+              ثبت دریافت وجه
+            </UButton>
             <UButton v-if="canReturn" icon="i-lucide-rotate-ccw" color="warning" variant="outline" class="fz-touch-target"
               @click="openReturnModal">
               برگشت از فروش
@@ -1246,6 +1273,16 @@ async function submitReturnDraft() {
       :invoice-name="documentRecord.name"
       :external-error="pdfError"
       @retry-pdf="triggerPdfDownload(documentRecord.name)"
+    />
+    <TreasuryPaymentModal
+      v-if="documentRecord"
+      v-model:open="receiveOpen"
+      :context="treasuryContext"
+      mode="Receive"
+      prefill-party-type="Customer"
+      :prefill-party="documentRecord.customer"
+      :prefill-invoice="documentRecord.name"
+      @saved="onPaymentReceived"
     />
     <FzConfirmDialog v-model:open="cancelOpen" title="لغو فاکتور فروش" confirm-color="error"
       :description="`با لغو «${documentRecord?.name ?? ''}»، آثار انباری و مالی آن طبق قوانین ERPNext برگردانده می‌شوند. آیا ادامه می‌دهید؟`"

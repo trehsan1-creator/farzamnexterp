@@ -82,7 +82,7 @@ async function mockApi(context, options = {}) {
     if (url.pathname === '/api/method/frappe.client.get_list' && method === 'POST' && !url.search) {
       const { doctype: listDoctype, fields, filters, or_filters: orFilters, limit_start: start, limit_page_length: limit } = request.postDataJSON()
       assert.equal(request.headers()['x-frappe-csrf-token'], csrf)
-      if (listDoctype === 'Sales Invoice') return route.fulfill({ json: { message: [] } })
+      if (listDoctype === 'Sales Invoice' || listDoctype === 'Payment Entry') return route.fulfill({ json: { message: [] } })
       queries.push({ doctype: 'Customer', filters, orFilters, start, limit })
       const data = customers.filter(record => filters.every(([key, , term]) => record[key] === term)
         && (!orFilters.length || orFilters.some(([key, op, term]) => op === '='

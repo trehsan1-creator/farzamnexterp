@@ -1,8 +1,16 @@
 # Farzam Next ERP - Changelog
 
-> نسخه توسعهٔ محلی `01.05.00` بر مبنای نسخهٔ `01.04.00` است.
+> نسخه توسعهٔ محلی `01.06.00` بر مبنای نسخهٔ `01.05.00` است.
 
 ---
+
+## [01.06.00] — Farzam Treasury (In-Panel) and Iranian Bank Logos (2026-12-25)
+
+- **خزانه‌داری درون‌پنلی (`MISSION 09.01`):** افزودن فضای کاری یکپارچه `/app/treasury` (۹ تب: نمای کلی، دریافت و پرداخت، حساب‌ها و صندوق، تنخواه، مطالبات و بدهی، تقویم سررسید، چک‌ها، مغایرت بانکی، تنظیمات) همراه با پروندهٔ حساب `/app/treasury/accounts/:id` و پروندهٔ سند `/app/treasury/payments/:id`. تمام عملیات کاربر داخل پنل انجام می‌شوند و لینک‌های خروجی به Frappe Desk و `printview` حذف شدند.
+- **لوگوهای واقعی بانک‌های ایرانی:** افزودن ۲۸ لوگوی SVG خالص، امن و آفلاین در `frontend/public/brand/banks/` (`snapp-store/iranian-banks-react-icons` MIT + `melli.svg` از `BaseMax/DetectIranianBankWeb`) با کامپوننت مشترک `FzBankLogo.vue` و fallback استاندارد `i-lucide-landmark`. مستند منبع و مجوز در `frontend/docs/BANK_LOGO_INVENTORY.md`.
+- **یکپارچگی مالی واقعی ERPNext v15:** `Payment Entry` (دریافت/پرداخت/انتقال داخلی/پیش‌پرداخت/تخصیص چندفاکتوری/ابطال)، `Bank` و `Bank Account` (چند حساب در هر بانک با حفظ صفر ابتدایی و اعتبارسنجی IBAN)، صندوق نقدی برگ (`Cash In Hand`)، `GL Entry` با تجمیع سمت سرور فقط روی حساب‌های برگ، گزارش‌های `Accounts Receivable/Payable Summary`، پیوست رسید خصوصی (`is_private=1`) و مغایرت بانکی بومی درون‌پنل (`Bank Transaction` + `get_linked_payments` + `reconcile_vouchers`).
+- **اتصال به ماژول‌ها:** دکمه‌های مستقیم `ثبت دریافت وجه` در فروش، `ثبت پرداخت وجه` در خرید و بخش مجوزمحور «سوابق دریافت/پرداخت» در پروندهٔ مشتری و تأمین‌کننده.
+- **تأیید و ثبت شکاف‌ها:** `verify-treasury-transaction.py` (۷/۷ Rollback واقعی)، `verify-treasury.mjs` (۸/۸)، `verify-sales.mjs` (۶/۶)، `verify-purchasing.mjs` (۶/۶)، `verify-items.mjs --mock-only` و `check.mjs --full` (۹/۹، ۱۳۷/۱۳۷ تست واحد) موفق شدند. وضعیت نصب‌نبودن HRMS و تصمیم‌های باز در `docs/HANDOFF.md` ثبت شدند.
 
 ## [01.05.00] — Farzam Signature Invoice (2026-12-25)
 

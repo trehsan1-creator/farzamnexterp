@@ -124,5 +124,23 @@ export const routes: RouteRecordRaw[] = [
     name: 'sales-record',
     component: () => import('../pages/sales-document.vue'),
     meta: { title: 'فروش | Farzam Next ERP', shellTitle: 'فروش', requiresAuth: true }
+  },
+  {
+    path: '/app/treasury',
+    name: 'treasury',
+    component: () => import('../pages/treasury.vue'),
+    meta: { title: 'خزانه‌داری | Farzam Next ERP', shellTitle: 'خزانه‌داری', requiresAuth: true }
+  },
+  {
+    path: '/app/treasury/accounts/:id',
+    name: 'treasury-account',
+    component: () => import('../pages/treasury-account.vue'),
+    meta: { title: 'پرونده حساب | Farzam Next ERP', shellTitle: 'پرونده حساب', requiresAuth: true }
+  },
+  {
+    path: '/app/treasury/payments/:id',
+    name: 'treasury-payment',
+    component: () => import('../pages/treasury-payment.vue'),
+    meta: { title: 'سند خزانه‌داری | Farzam Next ERP', shellTitle: 'سند خزانه‌داری', requiresAuth: true }
   }
 ]

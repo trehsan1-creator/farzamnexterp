@@ -25,7 +25,11 @@ export default defineConfig({
             'i-lucide-list-ordered', 'i-lucide-file-text', 'i-lucide-refresh-cw', 'i-lucide-chevron-left',
             'i-lucide-receipt', 'i-lucide-printer', 'i-lucide-rotate-ccw', 'i-lucide-list-checks', 'i-lucide-banknote',
             'i-lucide-file-down', 'i-lucide-sliders-horizontal', 'i-lucide-zoom-in', 'i-lucide-zoom-out',
-            'i-lucide-eye', 'i-lucide-chevron-down'
+            'i-lucide-eye', 'i-lucide-chevron-down',
+            'i-lucide-landmark', 'i-lucide-wallet', 'i-lucide-arrow-down-left', 'i-lucide-arrow-up-right',
+            'i-lucide-calendar-clock', 'i-lucide-scale', 'i-lucide-settings', 'i-lucide-paperclip',
+            'i-lucide-shield-alert', 'i-lucide-badge-check', 'i-lucide-coins', 'i-lucide-credit-card',
+            'i-lucide-eye-off', 'i-lucide-file-spreadsheet', 'i-lucide-building-2'
           ]
         }
       },
