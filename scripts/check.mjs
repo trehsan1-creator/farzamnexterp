@@ -69,7 +69,7 @@ const quickChecks = [
   ['Regression tests', () => command(process.execPath, [
     '--test', 'scripts/auth-regression.test.mjs', 'scripts/localization.test.mjs', 'scripts/customer-regression.test.mjs',
     'scripts/item-regression.test.mjs', 'scripts/purchase-regression.test.mjs', 'scripts/inventory-regression.test.mjs',
-    'scripts/sales-regression.test.mjs', 'scripts/treasury-regression.test.mjs', resolve(root, 'scripts/check.test.mjs')
+    'scripts/sales-regression.test.mjs', 'scripts/treasury-regression.test.mjs', 'scripts/accounting-regression.test.mjs', resolve(root, 'scripts/check.test.mjs')
   ], frontend, 60_000)]
 ]
 

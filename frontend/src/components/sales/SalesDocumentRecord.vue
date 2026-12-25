@@ -14,6 +14,7 @@ import FzSerialPickerModal from '../farzam/FzSerialPickerModal.vue'
 import SerialBulkInput from '../farzam/SerialBulkInput.vue'
 import FzInvoicePreviewModal from './FzInvoicePreviewModal.vue'
 import TreasuryPaymentModal from '../treasury/TreasuryPaymentModal.vue'
+import FzDocumentGlPanel from '../accounting/FzDocumentGlPanel.vue'
 import {
   emptyTreasuryContext,
   hasTreasuryPermission,
@@ -1212,6 +1213,13 @@ async function submitReturnDraft() {
             </ul>
           </FzRecordSection>
         </div>
+
+        <FzDocumentGlPanel
+          voucher-type="Sales Invoice"
+          :voucher-no="documentRecord.name"
+          :currency="documentRecord.currency"
+          :docstatus="documentRecord.docstatus"
+        />
       </template>
     </template>
 

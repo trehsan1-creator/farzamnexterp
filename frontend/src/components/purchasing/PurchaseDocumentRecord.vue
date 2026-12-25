@@ -11,6 +11,7 @@ import FzRecordModal from '../farzam/FzRecordModal.vue'
 import FzRecordSection from '../farzam/FzRecordSection.vue'
 import FzRecordSkeleton from '../farzam/FzRecordSkeleton.vue'
 import TreasuryPaymentModal from '../treasury/TreasuryPaymentModal.vue'
+import FzDocumentGlPanel from '../accounting/FzDocumentGlPanel.vue'
 import {
   emptyTreasuryContext,
   hasTreasuryPermission,
@@ -637,6 +638,13 @@ async function confirmDelete() {
             </article>
           </div>
         </FzRecordSection>
+
+        <FzDocumentGlPanel
+          voucher-type="Purchase Invoice"
+          :voucher-no="documentRecord.name"
+          :currency="documentRecord.currency"
+          :docstatus="documentRecord.docstatus"
+        />
       </template>
     </template>
 

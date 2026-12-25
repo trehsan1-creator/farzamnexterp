@@ -142,5 +142,17 @@ export const routes: RouteRecordRaw[] = [
     name: 'treasury-payment',
     component: () => import('../pages/treasury-payment.vue'),
     meta: { title: 'سند خزانه‌داری | Farzam Next ERP', shellTitle: 'سند خزانه‌داری', requiresAuth: true }
+  },
+  {
+    path: '/app/accounting',
+    name: 'accounting',
+    component: () => import('../pages/accounting.vue'),
+    meta: { title: 'حسابداری | Farzam Next ERP', shellTitle: 'حسابداری', requiresAuth: true }
+  },
+  {
+    path: '/app/accounting/vouchers/:type/:id',
+    name: 'accounting-voucher',
+    component: () => import('../pages/accounting-voucher.vue'),
+    meta: { title: 'سند حسابداری | Farzam Next ERP', shellTitle: 'سند حسابداری', requiresAuth: true }
   }
 ]

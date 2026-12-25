@@ -1,6 +1,8 @@
 # Project State — Farzam Next ERP
 
-نسخه توسعهٔ محلی و انتشار `01.06.00` شامل **خزانه‌داری فرزام (`MISSION 09.01`)** بر پایهٔ `01.05.00` (`84e8a1c`, تگ `v01.05.00`) است. انتشار عمومی منوط به تعیین تکلیف مجوز دارایی‌ها است.
+نسخه توسعهٔ محلی و انتشار `01.07.00` شامل **حسابداری فرزام (`MISSION 10.01`)** بر پایهٔ `01.06.00` (`c19abbd`, تگ `v01.06.00`) است. انتشار عمومی منوط به تعیین تکلیف مجوز دارایی‌ها است.
+
+مأموریت ۱۰.۰۱ ماژول **حسابداری فرزام (`Farzam Accounting`)** را به‌صورت ۱۰۰٪ درون‌پنلی در `/app/accounting` (۵ تب اصلی) و `/app/accounting/vouchers/:type/:id` بر پایهٔ DocTypeها و گزارش‌های استاندارد ERPNext v15 (`Account`, `GL Entry`, `Journal Entry`, `Fiscal Year`, `Accounting Period`, `Period Closing Voucher`, `Cost Center`, `Company`, `Accounts Settings` و `query_report.run`) پیاده کرد و پنل مجوزمحور آثار حسابداری (`FzDocumentGlPanel`) را به فروش، خرید و خزانه‌داری متصل نمود. جزئیات و تصمیمات باز در [HANDOFF](HANDOFF.md) ثبت شده‌اند.
 
 مأموریت ۰۹.۰۱ ماژول **خزانه‌داری فرزام (`Farzam Treasury`)** را به‌صورت ۱۰۰٪ درون‌پنلی در `/app/treasury`، `/app/treasury/accounts/:id` و `/app/treasury/payments/:id` بر پایهٔ DocTypeها و گزارش‌های استاندارد ERPNext v15 همراه با ۲۸ لوگوی واقعی آفلاین بانک‌های ایرانی (`FzBankLogo.vue`)، مغایرت بانکی بومی درون‌پنل و اتصال به فروش/خرید/مشتری/تأمین‌کننده پیاده کرد. تمام لینک‌های خروجی به Frappe Desk حذف شدند. جزئیات، شواهد تراکنش Rollback و شکاف‌های منتظر تأیید مالک در [HANDOFF](HANDOFF.md) ثبت شده‌اند.
 
@@ -18,8 +20,8 @@ UX.03.1 و UX.04 در شاخهٔ محلی شامل حفظ وضعیت سایدب�
 
 - **آخرین به‌روزرسانی:** `2026-12-25`
 - **وضعیت فاز Design Foundation:** تأیید فنی و ثبت محلی توسط مالک مجاز شده است.
-- **نسخه پایه قبلی (Git Tag):** `v01.05.00` (`84e8a1c`)
-- **نسخه توسعهٔ محلی:** `01.06.00` مطابق [CHANGELOG.md](../CHANGELOG.md).
+- **نسخه پایه قبلی (Git Tag):** `v01.06.00` (`c19abbd`)
+- **نسخه توسعهٔ محلی:** `01.07.00` مطابق [CHANGELOG.md](../CHANGELOG.md).
 - **Worktree فعال:** `C:\Users\PC-01\Documents\ChatGPT\farzam-antigravity`
 - **Branch فعال:** `antigravity/ui` با مأموریت‌های ۰۱.۰۲ تا ۰۶.۰۱ (شامل خرید ساده‌شده، تفکیک کالا/خدمت، Motion و انبار).
 - **مرجع طراحی و استاندارد کامپوننت‌ها:** [Fluid Luxury v1](DESIGN_SYSTEM.md)

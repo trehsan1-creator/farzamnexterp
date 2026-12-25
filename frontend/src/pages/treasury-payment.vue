@@ -7,6 +7,7 @@ import FzInfoItem from '../components/farzam/FzInfoItem.vue'
 import FzRecordHeader from '../components/farzam/FzRecordHeader.vue'
 import FzRecordSection from '../components/farzam/FzRecordSection.vue'
 import FzRecordSkeleton from '../components/farzam/FzRecordSkeleton.vue'
+import FzDocumentGlPanel from '../components/accounting/FzDocumentGlPanel.vue'
 import {
   cancelPaymentEntry,
   deletePaymentEntry,
@@ -216,6 +217,13 @@ const bankNameFor = (gl?: string | null) => context.value.bankAccounts.find(b =>
           </li>
         </ul>
       </FzRecordSection>
+
+      <FzDocumentGlPanel
+        voucher-type="Payment Entry"
+        :voucher-no="doc.name"
+        :currency="context.currency"
+        :docstatus="doc.docstatus"
+      />
 
       <FzConfirmDialog v-model:open="submitOpen" title="ثبت نهایی سند خزانه‌داری" confirm-color="primary"
         :description="`پس از ثبت نهایی، آثار مالی در ERPNext ثبت می‌شوند. آیا «${doc.name}» را ثبت نهایی می‌کنید؟`"

@@ -785,7 +785,7 @@ test('Named navigation destinations resolve against the application routes', asy
     assert.equal(router.resolve(item.to).matched.length, 1)
   }
   assert.deepEqual(ACTIVE_NAV_ITEMS.map(item => router.resolve(item.to).path), [
-    '/app', '/app/customers', '/app/suppliers', '/app/items', '/app/purchasing', '/app/inventory', '/app/sales', '/app/treasury'
+    '/app', '/app/customers', '/app/suppliers', '/app/items', '/app/purchasing', '/app/inventory', '/app/sales', '/app/treasury', '/app/accounting'
   ])
   assert.equal(router.resolve({ name: 'sales-record', params: { id: 'new' } }).path, '/app/sales/new')
   assert.equal(router.resolve({ name: 'inventory-item-record', params: { id: 'ITEM-1' } }).path, '/app/inventory/items/ITEM-1')

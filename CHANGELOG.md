@@ -1,8 +1,17 @@
 # Farzam Next ERP - Changelog
 
-> نسخه توسعهٔ محلی `01.06.00` بر مبنای نسخهٔ `01.05.00` است.
+> نسخه توسعهٔ محلی `01.07.00` بر مبنای نسخهٔ `01.06.00` است.
 
 ---
+
+## [01.07.00] — Farzam Accounting (In-Panel, Full Persian & Printable) (2026-12-25)
+
+- **حسابداری درون‌پنلی (`MISSION 10.01`):** افزودن ماژول `/app/accounting` با ۵ بخش اصلی (`نمای مالی`, `هزینه‌ها`, `اسناد حسابداری`, `گزارش‌ها`, `تنظیمات مالی`) و پروندهٔ سند `/app/accounting/vouchers/:type/:id` متصل به `App Shell` (اصلاح بررسی مجوز `Account` / `GL Entry` / `Journal Entry` در `FarzamAppShell.vue` و ارسال اجباری `docname` در `frappe.client.has_permission` مطابق Frappe v15).
+- **فارسی‌سازی کامل و شمسی‌سازی خالص:** افزودن `frontend/src/utils/accountingLabels.ts` برای ترجمهٔ تمام ۸۲ حساب استاندارد ERPNext، ۲۰ نوع حساب، ستون‌ها، کارت‌های خلاصه و ردیف‌های گزارش‌ها (از جمله جریان وجوه نقد، سود و زیان و ترازنامه)، سال‌های مالی شمسی (`سال مالی ۱۴۰۵–۱۴۰۶`)، ماه‌های نمودار روند درآمد و هزینه (`خرداد` تا `فروردین`)، اعداد فارسی با `<bdi dir="ltr">` برای مبالغ منفی، و حذف ردیف‌های خالی/separator.
+- **موتور واقعی ERPNext v15 (بدون موتور موازی):** `Account` (درخت حساب‌ها بدون شمارش مضاعف)، `GL Entry`، `Journal Entry` (ثبت ساده هزینه بدون بدهکار/بستانکار و سند دستی متوازن با کنترل دقیق اعشاری)، `Fiscal Year` (رد هم‌پوشانی)، `Accounting Period` و `acc_frozen_upto`، ویزارد ۵مرحله‌ای پیش‌نویس `Period Closing Voucher`، مراکز هزینه، الگوهای مالیات، بررسی افتتاحیه و ۹+ گزارش استاندارد با خروجی Excel/CSV عددی (UTF-8 BOM + خنثی‌سازی Formula Injection).
+- **چاپ رسمی اسناد و گزارش‌ها:** افزودن دکمهٔ «چاپ سند» در پروندهٔ سند و فهرست اسناد (`?print=1`) همراه با قوانین `@media print` در `main.css` برای چاپ سفید A4 راست‌به‌چپ با لوگوی فرزام، تاریخ و ساعت شمسی، واحد تومان و بخش امضای ۳ستونه.
+- **یکپارچگی و اصلاحات دقیق:** افزودن پنل مجوزمحور `FzDocumentGlPanel` در فروش، خرید و خزانه‌داری؛ اولویت‌دهی `Cost of Goods Sold` در بهای تمام‌شده نمای مالی؛ حذف `value: ''` از `<USelect>`های حسابداری جهت سازگاری Reka UI.
+- **تأیید:** `check.mjs --quick` (**PASS overall** — ۱۴۶/۱۴۶ تست واحد + Typecheck)، `scripts/verify-accounting-transaction.py` (**۸/۸ PASS** با Rollback واقعی) و `verify-accounting.mjs` (`ALL ACCOUNTING UI CHECKS PASS` + نمایش هم‌زمان خزانه‌داری و حسابداری در سایدبار).
 
 ## [01.06.00] — Farzam Treasury (In-Panel) and Iranian Bank Logos (2026-12-25)
 
