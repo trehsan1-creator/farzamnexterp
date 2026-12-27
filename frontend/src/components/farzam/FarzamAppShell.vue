@@ -18,6 +18,8 @@ import { hasInventoryPermission } from '../../services/inventoryService'
 import { hasSalesPermission } from '../../services/salesService'
 import { hasTreasuryPermission } from '../../services/treasuryService'
 import { hasAccountingPermission } from '../../services/accountingService'
+import { hasContractPermission } from '../../services/contractService'
+import { hasHrPermission } from '../../services/hrService'
 import FzSignatureCurve from './FzSignatureCurve.vue'
 import FarzamBrandLockup from './FarzamBrandLockup.vue'
 import FarzamColorModeButton from './FarzamColorModeButton.vue'
@@ -78,11 +80,31 @@ watch(auth.user, async (user, _, onCleanup) => {
   sessionPermissionKeys.value = new Set()
   permissionsPending.value = Boolean(user)
   if (!user) return
-  const doctypes = ['Customer', 'Supplier', 'Item', 'Purchase Invoice', 'Inventory', 'Sales Invoice', 'Payment Entry', 'Account'] as const
+  const doctypes = ['Customer', 'Supplier', 'Item', 'Contract', 'Purchase Invoice', 'Inventory', 'Sales Invoice', 'Payment Entry', 'Account', 'Employee', 'Reports', 'Settings'] as const
   const allowed = await Promise.all(doctypes.map(doctype => {
+    if (doctype === 'Settings') return Promise.resolve(true)
     if (doctype === 'Item') return hasItemPermission('read').catch(() => false)
     if (doctype === 'Customer' || doctype === 'Supplier') return hasCustomerPermission(doctype, 'read').catch(() => false)
+    if (doctype === 'Contract') return hasContractPermission('read').catch(() => false)
     if (doctype === 'Sales Invoice') return hasSalesPermission('read').catch(() => false)
+    if (doctype === 'Reports') {
+      return Promise.all([
+        hasAccountingPermission('Account', 'read'),
+        hasSalesPermission('read'),
+        hasPurchasePermission('read'),
+        hasInventoryPermission('Bin', 'read'),
+        hasTreasuryPermission('Payment Entry', 'read'),
+        hasContractPermission('read'),
+        hasHrPermission('Salary Slip', 'read')
+      ]).then(results => results.some(Boolean)).catch(() => false)
+    }
+    if (doctype === 'Employee') {
+      return Promise.all([
+        hasHrPermission('Employee', 'read'),
+        hasHrPermission('Salary Slip', 'read'),
+        hasHrPermission('Payroll Entry', 'read')
+      ]).then(results => results.some(Boolean)).catch(() => false)
+    }
     if (doctype === 'Payment Entry') {
       return Promise.all([
         hasTreasuryPermission('Payment Entry', 'read'),
@@ -119,11 +141,14 @@ const isActive = (item: FarzamNavItem) => route.path === router.resolve(item.to)
   || (item.to.name === 'customers' && route.name === 'customer-record')
   || (item.to.name === 'suppliers' && route.name === 'supplier-record')
   || (item.to.name === 'items' && route.name === 'item-record')
+  || (item.to.name === 'contracts' && route.name === 'contract-record')
   || (item.to.name === 'purchasing' && route.name === 'purchase-record')
   || (item.to.name === 'sales' && route.name === 'sales-record')
   || (item.to.name === 'inventory' && ['inventory', 'inventory-item-record', 'inventory-operation'].includes(String(route.name ?? '')))
   || (item.to.name === 'treasury' && ['treasury', 'treasury-account', 'treasury-payment'].includes(String(route.name ?? '')))
   || (item.to.name === 'accounting' && ['accounting', 'accounting-voucher'].includes(String(route.name ?? '')))
+  || (item.to.name === 'hr' && ['hr', 'hr-employee-record'].includes(String(route.name ?? '')))
+  || (item.to.name === 'settings' && ['settings', 'settings-section'].includes(String(route.name ?? '')))
 
 function closeMobileAndNavigate(to: FarzamNavItem['to']) {
   sidebarOpen.value = false

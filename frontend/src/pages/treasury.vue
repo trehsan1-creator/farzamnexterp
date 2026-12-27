@@ -479,6 +479,7 @@ const defaultAnyOptions = computed(() => [
           v-for="tab in tabs"
           :key="tab.value"
           role="tab"
+          :id="`treasury-tab-${tab.value}`"
           :aria-selected="activeTab === tab.value"
           size="sm"
           :color="activeTab === tab.value ? 'primary' : 'neutral'"
@@ -493,12 +494,12 @@ const defaultAnyOptions = computed(() => [
       </div>
     </div>
 
-    <div v-if="loading" role="status" class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+    <div v-if="loading" role="status" class="fz-skeleton-delayed grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
       <USkeleton v-for="i in 4" :key="i" class="h-24 rounded-fz-panel" />
     </div>
 
     <!-- ==================== OVERVIEW ==================== -->
-    <template v-else-if="activeTab === 'overview'">
+    <div v-else-if="activeTab === 'overview'" class="space-y-4" role="tabpanel" aria-labelledby="treasury-tab-overview">
       <UAlert v-if="context.warnings.length" color="neutral" variant="subtle" :description="context.warnings.join(' ')" />
       <UAlert v-if="overview?.accessErrors?.length" color="warning" variant="subtle"
         :description="`بخشی از شاخص‌ها به دلیل محدودیت دسترسی در دسترس نیستند: ${overview.accessErrors.join('، ')}`" />
@@ -621,10 +622,10 @@ const defaultAnyOptions = computed(() => [
           </ul>
         </FzRecordSection>
       </div>
-    </template>
+    </div>
 
     <!-- ==================== PAYMENTS & TRANSFERS ==================== -->
-    <template v-else-if="activeTab === 'payments'">
+    <div v-else-if="activeTab === 'payments'" class="space-y-4" role="tabpanel" aria-labelledby="treasury-tab-payments">
       <UCard :ui="{ header: 'p-3 sm:p-4', body: 'p-0 sm:p-0', footer: 'p-3 sm:px-4' }">
         <template #header>
           <div class="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-6">
@@ -696,10 +697,10 @@ const defaultAnyOptions = computed(() => [
           </div>
         </template>
       </UCard>
-    </template>
+    </div>
 
     <!-- ==================== BANK ACCOUNTS & CASH ==================== -->
-    <template v-else-if="activeTab === 'accounts'">
+    <div v-else-if="activeTab === 'accounts'" class="space-y-4" role="tabpanel" aria-labelledby="treasury-tab-accounts">
       <div class="flex flex-wrap gap-2">
         <UButton v-if="canCreateBankAccount" icon="i-lucide-plus" color="primary" class="fz-touch-target"
           data-testid="treasury-add-bank-account" @click="openAccountModal('bank-account')">
@@ -759,10 +760,10 @@ const defaultAnyOptions = computed(() => [
           </div>
         </UCard>
       </div>
-    </template>
+    </div>
 
     <!-- ==================== PETTY CASH ==================== -->
-    <template v-else-if="activeTab === 'petty-cash'">
+    <div v-else-if="activeTab === 'petty-cash'" class="space-y-4" role="tabpanel" aria-labelledby="treasury-tab-petty-cash">
       <UAlert color="info" variant="subtle" title="مدل مالی فعلی تنخواه در ERPNext محلی"
         description="در محیط فعلی ماژول HRMS نصب نیست (Employee Advance و Expense Claim در دسترس نیستند). تنخواه‌های نقدی به‌صورت حساب نقدی تحت کنترل شرکت (مدل ۱ — زیر گروه Cash In Hand) با انتقال داخلی قابل شارژ و بازگشت وجه هستند. ثبت مستقیم هزینهٔ تنخواه، تعیین مسئول، سقف مجاز و حداقل مانده هشدار تا تأیید مدل مالی و ساختار فیلدها توسط مالک غیرفعال نگه داشته شده است." />
 
@@ -792,10 +793,10 @@ const defaultAnyOptions = computed(() => [
           </div>
         </UCard>
       </div>
-    </template>
+    </div>
 
     <!-- ==================== RECEIVABLES & PAYABLES ==================== -->
-    <template v-else-if="activeTab === 'receivables'">
+    <div v-else-if="activeTab === 'receivables'" class="space-y-4" role="tabpanel" aria-labelledby="treasury-tab-receivables">
       <div class="flex flex-wrap items-center gap-2">
         <UButton :color="partySide === 'Customer' ? 'primary' : 'neutral'" :variant="partySide === 'Customer' ? 'solid' : 'outline'" class="fz-touch-target" @click="partySide = 'Customer'">
           مطالبات مشتریان ({{ toPersianDigits(arRows.length) }})
@@ -830,10 +831,10 @@ const defaultAnyOptions = computed(() => [
           </div>
         </UCard>
       </div>
-    </template>
+    </div>
 
     <!-- ==================== DUE DATES ==================== -->
-    <template v-else-if="activeTab === 'dues'">
+    <div v-else-if="activeTab === 'dues'" class="space-y-4" role="tabpanel" aria-labelledby="treasury-tab-dues">
       <div class="flex flex-wrap gap-1.5">
         <UButton v-for="opt in dueBucketOptions" :key="opt.value" size="sm"
           :color="dueBucket === opt.value ? 'primary' : 'neutral'"
@@ -865,10 +866,10 @@ const defaultAnyOptions = computed(() => [
           <span class="font-bold tabular-nums">{{ formatTreasuryAmount(entry.outstanding_amount, entry.currency) }}</span>
         </li>
       </ul>
-    </template>
+    </div>
 
     <!-- ==================== CHEQUES (HONEST BASE + PROPOSAL) ==================== -->
-    <template v-else-if="activeTab === 'cheques'">
+    <div v-else-if="activeTab === 'cheques'" class="space-y-4" role="tabpanel" aria-labelledby="treasury-tab-cheques">
       <UAlert color="warning" variant="subtle" title="وضعیت چرخه کامل چک ایرانی (نیازمند تأیید مالک)"
         description="ERPNext v15 به‌صورت بومی فقط ثبت چک در Payment Entry (فیلدهای شماره، تاریخ سررسید و clearance_date) را دارد و چرخه کامل صیادی (دریافت‌شده ← در جریان وصول ← وصول‌شده ← برگشتی / واگذارشده / عودت‌شده) را پشتیبانی نمی‌کند. برای جلوگیری از ثبت مالی تکراری، هیچ دکمه تغییر وضعیت ظاهری اضافه نشده است. طرح حداقلی DocType چک + حساب‌های واسط پس از تأیید مالک و حسابدار فعال خواهد شد." />
 
@@ -902,10 +903,10 @@ const defaultAnyOptions = computed(() => [
           </li>
         </ul>
       </FzRecordSection>
-    </template>
+    </div>
 
     <!-- ==================== BANK RECONCILIATION (100% IN-PANEL) ==================== -->
-    <template v-else-if="activeTab === 'reconciliation'">
+    <div v-else-if="activeTab === 'reconciliation'" class="space-y-4" role="tabpanel" aria-labelledby="treasury-tab-reconciliation">
       <UAlert v-if="reconError" role="alert" color="error" variant="subtle" :description="reconError" />
       <div class="grid gap-3 sm:grid-cols-2">
         <UCard class="fz-card">
@@ -1009,10 +1010,10 @@ const defaultAnyOptions = computed(() => [
           </div>
         </template>
       </UModal>
-    </template>
+    </div>
 
     <!-- ==================== SETTINGS ==================== -->
-    <template v-else-if="activeTab === 'settings'">
+    <div v-else-if="activeTab === 'settings'" class="space-y-4" role="tabpanel" aria-labelledby="treasury-tab-settings">
       <UAlert v-if="settingsError" role="alert" color="error" variant="subtle" :description="settingsError" />
 
       <div class="grid items-start gap-4 lg:grid-cols-2">
@@ -1051,7 +1052,7 @@ const defaultAnyOptions = computed(() => [
           </div>
         </FzRecordSection>
       </div>
-    </template>
+    </div>
 
     <TreasuryPaymentModal
       v-model:open="paymentModalOpen"

@@ -45,7 +45,7 @@ export class FrappeApiError extends Error {
 
 export interface FrappeRequestOptions {
   method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
-  body?: Record<string, unknown>
+  body?: Record<string, unknown> | FormData
   headers?: Record<string, string>
   timeoutMs?: number
   /** Skip attaching X-Frappe-CSRF-Token (e.g. unauthenticated login request) */
@@ -271,7 +271,8 @@ export async function frappeRequest<T>(
     ...options.headers
   }
 
-  if (options.body !== undefined) {
+  const multipart = options.body instanceof FormData
+  if (options.body !== undefined && !multipart) {
     headers['Content-Type'] = 'application/json'
   }
 
@@ -305,7 +306,7 @@ export async function frappeRequest<T>(
       method,
       credentials: 'include',
       headers,
-      body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
+      body: options.body instanceof FormData ? options.body : options.body !== undefined ? JSON.stringify(options.body) : undefined,
       signal: controller.signal
     })
     const contentType = response.headers.get('content-type') ?? ''

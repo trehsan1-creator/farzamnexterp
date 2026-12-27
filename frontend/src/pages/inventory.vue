@@ -117,7 +117,7 @@ void load()
           @click="selectTab(entry.id)" />
       </div>
 
-      <div v-if="activeTab" :id="`inventory-panel-${activeTab}`" role="tabpanel" :aria-label="activeTabLabel"
+      <div v-if="activeTab" :key="activeTab" :id="`inventory-panel-${activeTab}`" role="tabpanel" :aria-label="activeTabLabel"
         data-testid="inventory-panel">
         <InventoryStockPanel v-if="activeTab === 'stock'" :company="company" :initial-warehouse="queryWarehouse" />
         <InventorySerialsPanel v-else-if="activeTab === 'serials'" :company="company"

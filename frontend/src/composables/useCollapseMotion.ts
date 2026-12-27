@@ -52,20 +52,26 @@ export function useCollapseMotion() {
 
   function boxFrames(el: HTMLElement, opening: boolean): Keyframe[] {
     const style = getComputedStyle(el)
-    const height = opening ? el.scrollHeight : el.getBoundingClientRect().height
+    const height = el.getBoundingClientRect().height
     const expanded: Keyframe = {
       height: `${height}px`,
       opacity: 1,
+      marginBlockStart: style.marginBlockStart,
       marginBlockEnd: style.marginBlockEnd,
+      paddingBlockStart: style.paddingBlockStart,
       paddingBlockEnd: style.paddingBlockEnd,
+      borderBlockStartWidth: style.borderBlockStartWidth,
       borderBlockEndWidth: style.borderBlockEndWidth,
       overflow: 'hidden'
     }
     const collapsed: Keyframe = {
       height: '0px',
       opacity: 0,
+      marginBlockStart: '0px',
       marginBlockEnd: '0px',
+      paddingBlockStart: '0px',
       paddingBlockEnd: '0px',
+      borderBlockStartWidth: '0px',
       borderBlockEndWidth: '0px',
       overflow: 'hidden'
     }
@@ -73,7 +79,7 @@ export function useCollapseMotion() {
   }
 
   function onEnter(el: Element, done: Done) {
-    if (prefersReducedMotion()) {
+    if (prefersReducedMotion() || typeof el.animate !== 'function') {
       done()
       return
     }
@@ -81,7 +87,7 @@ export function useCollapseMotion() {
   }
 
   function onLeave(el: Element, done: Done) {
-    if (prefersReducedMotion()) {
+    if (prefersReducedMotion() || typeof el.animate !== 'function') {
       done()
       return
     }

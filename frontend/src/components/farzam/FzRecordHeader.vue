@@ -20,7 +20,7 @@ defineExpose({
         <slot name="subtitle" />
       </div>
     </div>
-    <div v-if="$slots.actions" class="flex shrink-0 flex-wrap items-center gap-1.5">
+    <div v-if="$slots.actions" class="flex max-w-full flex-wrap items-center gap-1.5">
       <slot name="actions" />
     </div>
   </header>

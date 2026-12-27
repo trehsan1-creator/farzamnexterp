@@ -1,30 +1,68 @@
-import { useColorMode } from '@vueuse/core'
-import { computed } from 'vue'
+import { createSharedComposable, useColorMode } from '@vueuse/core'
+import { computed, nextTick } from 'vue'
 
-/**
- * Shared color-mode composable so App.vue, theme toggle button, and auto-variant
- * brand assets stay synchronized across Playground and product pages.
- */
-export function useFarzamTheme() {
+type Theme = 'light' | 'dark'
+
+export const useFarzamTheme = createSharedComposable(() => {
   const colorMode = useColorMode({
-    attribute: 'class',
-    modes: {
-      light: 'light',
-      dark: 'dark'
-    },
     initialValue: 'light',
-    storageKey: 'farzam-playground-theme'
+    storageKey: 'farzam-playground-theme',
+    disableTransition: false
   })
-
   const isDark = computed(() => colorMode.value === 'dark')
+  let transition: ViewTransition | undefined
+  let requested: Theme | undefined
+  let fallbackTimer: number | undefined
+  let revision = 0
+
+  function setTheme(theme: Theme) {
+    if (theme === (requested ?? colorMode.value)) return
+    requested = theme
+    const change = ++revision
+    const root = document.documentElement
+    transition?.skipTransition()
+    transition = undefined
+    window.clearTimeout(fallbackTimer)
+    delete root.dataset.fzThemeMotion
+
+    function apply() {
+      if (change !== revision) return
+      colorMode.value = theme
+      requested = undefined
+    }
+
+    if (document.hidden || matchMedia('(prefers-reduced-motion: reduce)').matches || theme === colorMode.value) {
+      apply()
+      return
+    }
+
+    if (typeof document.startViewTransition === 'function') {
+      root.dataset.fzThemeMotion = 'snapshot'
+      transition = document.startViewTransition(async () => {
+        apply()
+        await nextTick()
+      })
+      // Skipping a snapshot can reject ready; its update callback remains guarded.
+      void transition.ready.catch(() => {})
+      const finish = () => {
+        if (change !== revision) return
+        transition = undefined
+        delete root.dataset.fzThemeMotion
+      }
+      void transition.finished.then(finish, finish)
+      return
+    }
+
+    root.dataset.fzThemeMotion = 'fallback'
+    // Resolve the previous palette before VueUse updates the class.
+    const duration = Number.parseFloat(getComputedStyle(root).getPropertyValue('--fz-motion-theme'))
+    apply()
+    fallbackTimer = window.setTimeout(() => { delete root.dataset.fzThemeMotion }, duration)
+  }
 
   function toggleTheme() {
-    colorMode.value = isDark.value ? 'light' : 'dark'
+    setTheme((requested ?? colorMode.value) === 'dark' ? 'light' : 'dark')
   }
 
-  return {
-    colorMode,
-    isDark,
-    toggleTheme
-  }
-}
+  return { isDark, setTheme, toggleTheme }
+})

@@ -1,0 +1,19 @@
+# Derived lightweight image preserving frappe 15.132.1, erpnext 15.129.3, and weasyprint 70.0.
+# Installs Frappe HRMS v15.64.14 (pinned commit) with --skip-assets because Farzam Next ERP
+# renders all HR & Payroll UI natively inside the Nuxt UI frontend (no Frappe Desk /hrms SPA build).
+FROM frappe/erpnext:v15.129.3
+
+ARG HRMS_VERSION=v15.64.14
+ARG HRMS_COMMIT=d3234063835fc4d1612ba0db2e2ce3ad7211a7b2
+
+USER frappe
+WORKDIR /home/frappe/frappe-bench
+
+RUN git clone --depth 1 --branch "${HRMS_VERSION}" https://github.com/frappe/hrms.git /home/frappe/frappe-bench/apps/hrms \
+ && test "$(git -C /home/frappe/frappe-bench/apps/hrms rev-parse HEAD)" = "${HRMS_COMMIT}" \
+ && rm -rf /home/frappe/frappe-bench/apps/hrms/.git \
+    /home/frappe/frappe-bench/apps/hrms/frontend/node_modules \
+    /home/frappe/frappe-bench/apps/hrms/roster/node_modules \
+ && /home/frappe/frappe-bench/env/bin/pip install --no-cache-dir --no-deps -e /home/frappe/frappe-bench/apps/hrms \
+ && ls -1 /home/frappe/frappe-bench/apps > /home/frappe/frappe-bench/sites/apps.txt \
+ && /home/frappe/frappe-bench/env/bin/python -c "import frappe, erpnext, hrms, weasyprint; assert weasyprint.__version__ == '70.0'; print('OK', frappe.__version__, erpnext.__version__, hrms.__version__, weasyprint.__version__)"

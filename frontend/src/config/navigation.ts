@@ -55,6 +55,14 @@ export const ACTIVE_NAV_ITEMS: FarzamNavItem[] = [
     description: 'فهرست و پروندهٔ کالاها، خدمات و قیمت‌های استاندارد'
   },
   {
+    id: 'contracts',
+    label: 'قراردادها',
+    to: { name: 'contracts' },
+    icon: 'i-lucide-file-signature',
+    permissionKey: 'Contract',
+    description: 'فهرست قراردادها، مدت، وضعیت، پیوست‌ها و اسناد مرتبط'
+  },
+  {
     id: 'purchasing',
     label: 'خریدها',
     to: { name: 'purchasing' },
@@ -93,6 +101,30 @@ export const ACTIVE_NAV_ITEMS: FarzamNavItem[] = [
     icon: 'i-lucide-calculator',
     permissionKey: 'Account',
     description: 'نمای مالی، هزینه‌ها، اسناد حسابداری، گزارش‌ها و تنظیمات مالی'
+  },
+  {
+    id: 'hr',
+    label: 'پرسنل و حقوق',
+    to: { name: 'hr' },
+    icon: 'i-lucide-id-card',
+    permissionKey: 'Employee',
+    description: 'مدیریت کارکنان، کارکرد ماهانه، حقوق و دستمزد، مساعده و مرخصی'
+  },
+  {
+    id: 'reports',
+    label: 'مرکز گزارش‌ها',
+    to: { name: 'reports' },
+    icon: 'i-lucide-bar-chart-3',
+    permissionKey: 'Reports',
+    description: 'گزارش‌های یکپارچه فروش، خرید، انبار، مالی، خزانه‌داری، پرسنل و قراردادها'
+  },
+  {
+    id: 'settings',
+    label: 'تنظیمات',
+    to: { name: 'settings' },
+    icon: 'i-lucide-settings',
+    permissionKey: 'Settings',
+    description: 'مرکز تنظیمات یکپارچه سازمان، کاربران، عمومی، مالی، چاپ و سیستم'
   }
 ]
 
@@ -119,11 +151,8 @@ export const APPROVED_MODULES_BLUEPRINT: FarzamFutureModuleMeta[] = [
   { id: 'crm', label: 'مشتریان و CRM', erpnextReference: 'Workspace: CRM', phase: 'planned' },
   { id: 'buying', label: 'خرید', erpnextReference: 'Workspace: Buying', phase: 'planned' },
   { id: 'subscriptions', label: 'اشتراک‌ها', erpnextReference: 'Custom DocType (TBD)', phase: 'planned' },
-  { id: 'contracts', label: 'قراردادها', erpnextReference: 'DocType: Contract', phase: 'planned' },
-  { id: 'hr', label: 'منابع انسانی', erpnextReference: 'Workspace: HR', phase: 'planned' },
   { id: 'devices', label: 'تجهیزات ردیابی', erpnextReference: 'Serial No + Custom Fields (TBD)', phase: 'planned' },
-  { id: 'simcards', label: 'سیم‌کارت‌ها', erpnextReference: 'Custom DocType (TBD)', phase: 'planned' },
-  { id: 'settings', label: 'تنظیمات', erpnextReference: 'Workspace: Settings', phase: 'planned' }
+  { id: 'simcards', label: 'سیم‌کارت‌ها', erpnextReference: 'Custom DocType (TBD)', phase: 'planned' }
 ]
 
 /**

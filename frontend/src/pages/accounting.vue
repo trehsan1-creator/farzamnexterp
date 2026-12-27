@@ -353,7 +353,7 @@ onMounted(loadContext)
       </nav>
 
       <!-- TAB 1: Overview -->
-      <div v-if="activeTab === 'overview'" class="space-y-4" data-testid="accounting-overview-tab">
+      <div v-if="activeTab === 'overview'" class="fz-content-in space-y-4" data-testid="accounting-overview-tab">
         <div class="rounded-fz-panel border border-default bg-default p-3.5">
           <FzFiscalYearSelector
             v-model:preset="preset"
@@ -490,7 +490,7 @@ onMounted(loadContext)
       </div>
 
       <!-- TAB 2: Expenses -->
-      <div v-else-if="activeTab === 'expenses'" class="space-y-4" data-testid="accounting-expenses-tab">
+      <div v-else-if="activeTab === 'expenses'" class="fz-content-in space-y-4" data-testid="accounting-expenses-tab">
         <div class="flex flex-wrap items-end justify-between gap-3 rounded-fz-panel border border-default bg-default p-3.5">
           <div class="flex flex-wrap items-end gap-2.5">
             <UFormField label="جستجو" class="min-w-44">
@@ -554,7 +554,7 @@ onMounted(loadContext)
       </div>
 
       <!-- TAB 3: Accounting Vouchers (Auto GL + Manual Journal Entries) -->
-      <div v-else-if="activeTab === 'vouchers'" class="space-y-4" data-testid="accounting-vouchers-tab">
+      <div v-else-if="activeTab === 'vouchers'" class="fz-content-in space-y-4" data-testid="accounting-vouchers-tab">
         <div class="flex flex-wrap items-end gap-2.5 rounded-fz-panel border border-default bg-default p-3.5">
           <UFormField label="جستجو" class="min-w-44">
             <UInput v-model="voucherSearch" icon="i-lucide-search" placeholder="شماره سند یا شرح…" :ui="{ base: 'min-h-11' }" />
@@ -655,6 +655,7 @@ onMounted(loadContext)
       <!-- TAB 4: Reports -->
       <FzAccountingReportsTab
         v-else-if="activeTab === 'reports'"
+        class="fz-content-in"
         v-model:preset="preset"
         v-model:fiscal-year="selectedFyName"
         v-model:custom-from="customFrom"
@@ -669,6 +670,7 @@ onMounted(loadContext)
       <!-- TAB 5: Financial Settings -->
       <FzAccountingSettingsTab
         v-else
+        class="fz-content-in"
         :context="context"
         :initial-section="settingsSectionTarget"
         @refresh="loadContext"

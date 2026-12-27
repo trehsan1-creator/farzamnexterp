@@ -145,7 +145,8 @@ const MOTION_TOKENS = [
   { name: 'Page — گذر صفحه', token: '--fz-motion-duration-page', value: '200ms' },
   { name: 'Reveal — ظاهر شدن محتوا', token: '--fz-motion-duration-reveal', value: '240ms' },
   { name: 'Sidebar — سایدبار', token: '--fz-motion-duration-sidebar', value: '240ms' },
-  { name: 'Overlay — کشو و پنجره', token: '--fz-motion-duration-overlay', value: '280ms' }
+  { name: 'Overlay — کشو و پنجره', token: '--fz-motion-duration-overlay', value: '280ms' },
+  { name: 'Theme — تغییر تم', token: '--fz-motion-theme', value: '320ms' }
 ]
 const reducedMotion = usePreferredReducedMotion()
 const revealKey = ref(0)
@@ -295,10 +296,10 @@ onBeforeUnmount(() => {
           <h1 class="text-2xl sm:text-[2rem] leading-tight font-bold text-highlighted">{{ currentSection.label }}</h1>
           <p class="mt-1 text-sm text-muted sm:text-base">{{ currentSection.description }}</p>
         </div>
-        <FzVisualLab v-if="activeSection === 'lab'" @open-palette="commandOpen = true" @open-sheet="drawerOpen = true" @open-data="goToSection('data')" />
+        <FzVisualLab v-if="activeSection === 'lab'" class="fz-content-in" @open-palette="commandOpen = true" @open-sheet="drawerOpen = true" @open-data="goToSection('data')" />
 
         <!-- 1. OVERVIEW -->
-        <section v-show="activeSection === 'overview'" class="space-y-6">
+        <section v-show="activeSection === 'overview'" class="fz-content-in space-y-6">
           <div
             class="fz-card grid overflow-hidden rounded-fz-panel sm:grid-cols-2"
             data-testid="fluid-brand-preview"
@@ -364,7 +365,7 @@ onBeforeUnmount(() => {
         </section>
 
         <!-- 2. COLORS -->
-        <section v-show="activeSection === 'colors'" class="space-y-6">
+        <section v-show="activeSection === 'colors'" class="fz-content-in space-y-6">
           <div class="space-y-3">
             <h3 class="text-[14px] font-semibold text-[var(--ui-text-highlighted)]">سطوح خنثی، سفید و خاکستری</h3>
             <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -423,7 +424,7 @@ onBeforeUnmount(() => {
         </section>
 
         <!-- 3. TYPOGRAPHY -->
-        <section v-show="activeSection === 'typography'" class="space-y-6">
+        <section v-show="activeSection === 'typography'" class="fz-content-in space-y-6">
           <UCard>
             <template #header>
               <span class="text-[14px] font-semibold text-[var(--ui-text-highlighted)]">وزن‌های فونت <bdi dir="ltr">Peyda</bdi> (<bdi dir="ltr" class="font-mono text-[12px] font-normal text-[var(--ui-text-muted)]">font-display: swap</bdi>)</span>
@@ -467,7 +468,7 @@ onBeforeUnmount(() => {
         </section>
 
         <!-- 4. OFFICIAL NUXT UI COMPONENTS -->
-        <section v-show="activeSection === 'components'" class="grid gap-4">
+        <section v-show="activeSection === 'components'" class="fz-content-in grid gap-4">
           <FzControlShelf @open-palette="commandOpen = true" @open-sheet="drawerOpen = true" />
           <FzRecordPatterns />
           <UCard>
@@ -497,7 +498,7 @@ onBeforeUnmount(() => {
         </section>
 
         <!-- 5. DATA TABLE, JALALI & CURRENCY -->
-        <section v-if="activeSection === 'data'" class="grid gap-4" data-testid="data-workspace">
+        <section v-if="activeSection === 'data'" class="fz-content-in grid gap-4" data-testid="data-workspace">
           <div class="fz-data-grid">
             <FzFinancialTable />
             <FzPersianCalendar v-model="sampleDateIso" />
@@ -543,7 +544,7 @@ onBeforeUnmount(() => {
         </section>
 
         <!-- 6b. MOTION & TRANSITIONS -->
-        <section v-show="activeSection === 'motion'" class="grid gap-4" data-testid="motion-workspace">
+        <section v-show="activeSection === 'motion'" class="fz-content-in grid gap-4" data-testid="motion-workspace">
           <UCard>
             <template #header>
               <h2 class="font-semibold text-highlighted">توکن‌های Fluid Motion</h2>
@@ -645,7 +646,7 @@ onBeforeUnmount(() => {
         </section>
 
         <!-- 6. BRAND ASSETS & MOBILE SHELL -->
-        <section v-show="activeSection === 'brand'" class="grid gap-4 sm:grid-cols-2">
+        <section v-show="activeSection === 'brand'" class="fz-content-in grid gap-4 sm:grid-cols-2">
           <UCard class="light">
             <div class="grid justify-items-center gap-4 py-4">
               <FarzamBrandLockup variant="dark" size="lg" />

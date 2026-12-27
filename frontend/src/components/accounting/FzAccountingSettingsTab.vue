@@ -385,13 +385,14 @@ async function addTaxTemplate() {
     <!-- Sub-tab 1: Chart of Accounts -->
     <FzAccountTree
       v-if="section === 'coa'"
+      class="fz-content-in"
       :context="context"
       @refresh="emit('refresh')"
       @open-ledger="acc => emit('openLedger', acc)"
     />
 
     <!-- Sub-tab 2: Fiscal Years, Period Locks & Closing Wizard -->
-    <div v-else-if="section === 'fiscal'" class="space-y-4" data-testid="accounting-fiscal-section">
+    <div v-else-if="section === 'fiscal'" class="fz-content-in space-y-4" data-testid="accounting-fiscal-section">
       <div class="rounded-fz-panel border border-default bg-default p-4 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
@@ -474,7 +475,7 @@ async function addTaxTemplate() {
     </div>
 
     <!-- Sub-tab 3: Defaults, Cost Centers, Tax Templates & Opening Balance -->
-    <div v-else-if="section === 'defaults'" class="space-y-4">
+    <div v-else-if="section === 'defaults'" class="fz-content-in space-y-4">
       <div class="rounded-fz-panel border border-default bg-default p-4 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <h3 class="text-sm font-bold text-highlighted">حساب‌های پیش‌فرض شرکت</h3>
@@ -590,7 +591,7 @@ async function addTaxTemplate() {
     </div>
 
     <!-- Sub-tab 4: Expense Categories -->
-    <div v-else class="rounded-fz-panel border border-default bg-default p-4 space-y-3">
+    <div v-else class="fz-content-in rounded-fz-panel border border-default bg-default p-4 space-y-3">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h3 class="text-sm font-bold text-highlighted">دسته‌های هزینه (متصل به حساب‌های هزینه ERPNext)</h3>

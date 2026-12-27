@@ -17,7 +17,7 @@ interface LoginState {
 const route = useRoute()
 const router = useRouter()
 const auth = useAuth()
-const { colorMode, isDark } = useFarzamTheme()
+const { setTheme, isDark } = useFarzamTheme()
 
 const viewMode = ref<ViewMode>('login')
 const showPassword = ref(false)
@@ -151,7 +151,7 @@ function backToLogin() {
           v-if="viewMode === 'login'"
           :state="loginState"
           :validate="validateLogin"
-          class="space-y-3"
+          class="fz-content-in space-y-3"
           @submit="onLoginSubmit"
         >
           <UFormField label="نام کاربری یا ایمیل" name="identifier" required>
@@ -233,7 +233,7 @@ function backToLogin() {
           </div>
         </UForm>
 
-        <div v-else class="space-y-4">
+        <div v-else class="fz-content-in space-y-4">
           <UAlert
             color="info"
             variant="subtle"
@@ -273,7 +273,7 @@ function backToLogin() {
                 class="fz-touch-target size-11 justify-center rounded-full"
                 aria-label="حالت روشن"
                 :aria-pressed="!isDark"
-                @click="colorMode = 'light'"
+                @click="setTheme('light')"
               />
               <UButton
                 icon="i-lucide-moon"
@@ -282,7 +282,7 @@ function backToLogin() {
                 class="fz-touch-target size-11 justify-center rounded-full"
                 aria-label="حالت تاریک"
                 :aria-pressed="isDark"
-                @click="colorMode = 'dark'"
+                @click="setTheme('dark')"
               />
             </div>
           </footer>

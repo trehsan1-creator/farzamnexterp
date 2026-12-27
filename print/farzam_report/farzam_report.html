@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <title>{{ title }}</title>
+  <style>
+    {% if assets.font_regular %}@font-face { font-family: 'Peyda'; src: url('data:font/woff2;base64,{{ assets.font_regular }}') format('woff2'); font-weight: 400; font-style: normal; }{% endif %}
+    {% if assets.font_medium %}@font-face { font-family: 'Peyda'; src: url('data:font/woff2;base64,{{ assets.font_medium }}') format('woff2'); font-weight: 500; font-style: normal; }{% endif %}
+    {% if assets.font_semibold %}@font-face { font-family: 'Peyda'; src: url('data:font/woff2;base64,{{ assets.font_semibold }}') format('woff2'); font-weight: 600; font-style: normal; }{% endif %}
+    {% if assets.font_bold %}@font-face { font-family: 'Peyda'; src: url('data:font/woff2;base64,{{ assets.font_bold }}') format('woff2'); font-weight: 700; font-style: normal; }{% endif %}
+
+    @page {
+      size: A4 {{ 'landscape' if landscape else 'portrait' }};
+      margin: 12mm 11mm 16mm;
+      @bottom-center {
+        content: "صفحه " counter(page) " از " counter(pages);
+        font-family: 'Peyda', sans-serif;
+        font-size: 7.5pt;
+        color: #64748b;
+      }
+      @bottom-right {
+        content: "گزارش رسمی شرکت آتی فرزام ایرانیان";
+        font-family: 'Peyda', sans-serif;
+        font-size: 7.5pt;
+        color: #64748b;
+      }
+    }
+    * { box-sizing: border-box; font-family: 'Peyda', sans-serif; }
+    body {
+      margin: 0;
+      padding: 0;
+      background: #ffffff;
+      color: #102333;
+      font-size: 8.5pt;
+      line-height: 1.5;
+      direction: rtl;
+    }
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      border-bottom: 2px solid #102333;
+      padding-bottom: 8px;
+      margin-bottom: 10px;
+    }
+    .brand-logo { height: 26px; width: auto; display: block; margin-bottom: 4px; }
+    .report-title { font-size: 13.5pt; font-weight: 700; color: #102333; margin: 0; }
+    .report-title-bar { display: inline-block; width: 4px; height: 15px; background: #F26422; margin-left: 6px; vertical-align: middle; border-radius: 2px; }
+    .meta { text-align: left; font-size: 8pt; color: #475569; line-height: 1.65; }
+    .summary-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .kpi {
+      flex: 1;
+      min-width: 110px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 6px 10px;
+    }
+    .kpi-label { font-size: 7.2pt; color: #64748b; }
+    .kpi-value { font-size: 9.5pt; font-weight: 700; color: #102333; margin-top: 2px; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: {{ '7.5pt' if landscape else '8pt' }};
+    }
+    thead { display: table-header-group; }
+    tr { page-break-inside: avoid; }
+    th {
+      background: #102333;
+      color: #ffffff;
+      font-weight: 600;
+      padding: 6px 6px;
+      text-align: right;
+      border: 0.5px solid #102333;
+    }
+    td {
+      padding: 5px 6px;
+      border-bottom: 0.5px solid #e2e8f0;
+      text-align: right;
+      vertical-align: top;
+      word-break: break-word;
+    }
+    tbody tr:nth-child(even) { background: #f8fafc; }
+    .num { text-align: left; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .code { direction: ltr; unicode-bidi: embed; font-size: 7.4pt; color: #334155; }
+    .notes {
+      margin-top: 10px;
+      padding: 6px 10px;
+      background: #f8fafc;
+      border-right: 3px solid #F26422;
+      font-size: 7.5pt;
+      color: #475569;
+    }
+    .empty {
+      padding: 24px;
+      text-align: center;
+      color: #64748b;
+      border: 1px dashed #cbd5e1;
+      border-radius: 6px;
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div>
+      {% if assets.lockup_dark %}
+      <img class="brand-logo" src="data:image/svg+xml;base64,{{ assets.lockup_dark }}" alt="Farzam" />
+      {% endif %}
+      <h1 class="report-title"><span class="report-title-bar"></span>{{ title }}</h1>
+      {% if description %}<div style="font-size:7.8pt;color:#475569;margin-top:2px;">{{ description }}</div>{% endif %}
+    </div>
+    <div class="meta">
+      <div><strong>بازه گزارش:</strong> {{ range_text }}</div>
+      <div><strong>تاریخ تهیه:</strong> {{ generated_at_fa }}</div>
+      <div><strong>تعداد ردیف:</strong> {{ total_count_fa }}</div>
+      {% if unit_label %}<div><strong>واحد مبالغ:</strong> {{ unit_label }}</div>{% endif %}
+    </div>
+  </div>
+
+  {% if summary %}
+  <div class="summary-strip">
+    {% for item in summary %}
+    <div class="kpi">
+      <div class="kpi-label">{{ item.label }}</div>
+      <div class="kpi-value">{{ item.value }}</div>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  {% if rows %}
+  <table>
+    <thead>
+      <tr>
+        {% for col in columns %}
+        <th class="{{ 'num' if col.align == 'end' else '' }}">{{ col.label }}</th>
+        {% endfor %}
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in rows %}
+      <tr>
+        {% for cell in row %}
+        <td class="{{ 'num' if cell.is_num else '' }}">
+          {% if cell.is_code %}<span class="code">{{ cell.text }}</span>{% else %}{{ cell.text }}{% endif %}
+        </td>
+        {% endfor %}
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div class="empty">داده‌ای برای نمایش در بازه انتخابی ثبت نشده است.</div>
+  {% endif %}
+
+  {% if notes %}
+  <div class="notes">
+    {% for n in notes %}<div>• {{ n }}</div>{% endfor %}
+  </div>
+  {% endif %}
+</body>
+</html>

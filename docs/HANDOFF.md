@@ -1,6 +1,93 @@
 # Bidirectional Agent Handoff — Farzam Next ERP
 
-**وضعیت فعلی همکاری** — نسخه `01.07.00` (شامل **حسابداری فرزام `MISSION 10.01`**، خزانه‌داری `MISSION 09.01`، فاکتور اختصاصی فرزام `MISSION 08.01`، فروش ساده‌شده `MISSION 07.01`، انبار `MISSION 06.01`، خرید ساده‌شده `MISSION 05.02` و داده‌های پایه) برای انتشار روی `origin/antigravity/ui` با تگ `v01.07.00` آماده شده است. مبنای رابط [Fluid Luxury v1](DESIGN_SYSTEM.md) است و تمام عملیات کاربر داخل پنل فرزام انجام می‌شوند.
+**وضعیت فعلی همکاری** — نسخهٔ پایه `v01.07.00` (`a775f57`) شامل حسابداری و ماژول‌های پیشین است. مأموریت قراردادها در شاخهٔ محلی `antigravity/ui` روی این نسخه قرار دارد. مبنای رابط [Fluid Luxury v1](DESIGN_SYSTEM.md) است.
+
+## حرکت رابط
+
+تغییر تم در ورود، پوسته و مرجع طراحی از مسیر مشترک `useFarzamTheme` انجام می‌شود. حرکت بازشوها و کنترل‌ها از تنظیمات Nuxt UI و توکن‌های مشترک می‌آید. جابه‌جایی صفحه و تب ورود کوتاه دارد، و حالت کاهش حرکت شامل تغییر تم هم می‌شود. برای بازآزمایی دسکتاپ، موبایل و مسیر جایگزین تغییر تم، `node frontend/scripts/verify-motion.mjs` را روی Vite محلی اجرا کنید.
+
+## MISSION 14.01 — مرکز تنظیمات یکپارچه (پایان فاز ساخت اولیه پنل)
+
+- **ساختار یکپارچه (`/app/settings` و `/app/settings/:section`):** ۱۰ دستهٔ واقعی و مجوزمحور با جستجوی فارسی، ریل ناوبری دسکتاپ، صفحه‌های مستقل موبایل، بارگذاری Lazy فقط برای دستهٔ فعال و هشدار تغییرات ذخیره‌نشده (`onBeforeRouteLeave` + `beforeunload`):
+  1. `اطلاعات سازمان` (`Company`: مشاهده و ویرایش امن `tax_id`, `registration_details`, `phone_no`, `email`, `website` با تأیید صریح و Allowlist بدون تغییر ارز پایه/کشور)
+  2. `کاربران و دسترسی‌ها` (`User`/`Role Profile`: فعال/غیرفعال‌سازی با قفل جلوگیری از حذف آخرین `System Manager` یا خود کاربر، بازنشانی رمز استاندارد Frappe، نمایش ۹ نقش پیشنهادی آینده بدون ایجاد خودکار)
+  3. `تنظیمات عمومی` (تفکیک ترجیحات شخصی UI: تم روشن/تاریک و واحد تومان/ریال از `System Settings` فقط‌خواندنی سازمان)
+  4. `مالی و حسابداری` (وضعیت واقعی `Accounts Settings`/`Fiscal Year`/`Cost Center` + لینک مستقیم به `/app/accounting?tab=settings`)
+  5. `خرید و فروش` (`Selling Settings`/`Buying Settings`/`Price List`ها + دسترسی مستقیم به فروش و خرید بدون افزودن پیش‌فاکتور/سفارش خرید)
+  6. `انبار و کالا` (`Stock Settings`: انبار پیش‌فرض، روش ارزش‌گذاری و وضعیت مسدودبودن موجودی منفی + هشدار صریح)
+  7. `خزانه‌داری` (بانک‌ها با `FzBankLogo`، حساب‌های بانکی، صندوق‌ها و روش‌های پرداخت + لینک به `/app/treasury?tab=settings`)
+  8. `پرسنل و حقوق` (وضعیت واقعی HRMS `v15.64.14` و هشدار نبود `Holiday List` پیش‌فرض + لینک به `/app/hr?tab=settings`)
+  9. `چاپ و اسناد` (`Print Settings` + دسترسی به قالب‌های آفلاین فاکتور فروش، فیش حقوقی و گزارش‌های PDF)
+  10. `سیستم و نگهداری` (فقط‌خواندنی، بدون Docker socket/shell/env/delete/restart — نمایش نسخه‌های واقعی `Frappe 15.132.1`, `ERPNext 15.129.3`, `HRMS 15.64.14`, وضعیت اتصال و `Scheduler`).
+- **شواهد آزمون:** `node scripts/check.mjs --full`: **PASS overall** (`Project structure`, `Git whitespace`, `Typecheck 11.91s`, `Regression tests 1.11s`, `Production build 3.44s`, `HTTP /`, `HTTP /login`, `Frappe API ping`, `Foundation 127.61s`). `frontend/scripts/settings-regression.test.mjs` (ثبت ۱۰ دسته، جستجوی فارسی، قفل آخرین مدیر، Allowlist پچ شرکت)، `node frontend/scripts/verify-settings.mjs` (۳۲۰/۳۹۰/۷۶۸/۱۴۴۰ × روشن/تاریک، جستجوی فارسی، سازمان، کاربران و سیستم — تصاویر در `$env:TEMP\farzam-settings\`). بدون Commit/Tag/Push.
+
+## جمع‌بندی وضعیت کل ماژول‌های پنل (پایان فاز ساخت اولیه)
+
+- **تکمیل‌شده و متصل به ERPNext/HRMS واقعی:** پوسته و ورود، مشتریان، تأمین‌کنندگان، کالاها و خدمات، قراردادها (`11.01`)، خرید ساده‌شده، انبار و موجودی/سریال، فروش ساده‌شده، فاکتور اختصاصی PDF، خزانه‌داری + ۲۸ لوگوی بانک، حسابداری درون‌پنلی + چاپ، پرسنل و حقوق (`12.01` + HRMS `v15.64.14` + فیش حقوقی PDF)، داشبورد مدیریتی و مرکز گزارش‌ها (`13.01` + نمودارهای تعاملی + Excel/PDF)، مرکز تنظیمات یکپارچه (`14.01`).
+- **باز / نیازمند تأیید مالک یا حسابدار:** تغییر `account_type` حساب `Employee Advances - AFC` از `Payable` به `Receivable`، تعریف `Holiday List` ۱۴۰۵، نرخ‌های قانونی حقوق ایران، الگوی ارزش افزوده ۱۰٪ فروش، اطلاعات ثبتی/مالیاتی/بانکی واقعی `Ati farzam Co.`، ماتریس نقش‌ها و دسترسی‌های کاربران واقعی، فیلد `IMEI` مجزا، چرخه کامل چک صیادی، مدل ۲ تنخواه، سال مالی گذشته و بررسی مجوز انتشار عمومی فونت `Peyda` و دارایی‌ها.
+
+## MISSION 13.01 — داشبورد مدیریتی و مرکز گزارش‌ها
+
+- **ساختار ۲بخشی (بدون منوی اضافی و بدون وابستگی جدید):**
+  - `/app` (**داشبورد مدیریتی**): برای کاربران دارای دسترسی مدیریتی/مالی/فروش/خرید/خزانه‌داری/انبار، با انتخابگر زمانی مشترک شمسی (`امروز`, `هفته جاری`, `ماه جاری`, `ماه گذشته`, `فصل جاری`, `سال مالی جاری`, `سال مالی گذشته`, `بازه دلخواه`) و مقایسهٔ اختیاری با دوره قبل (در صورت صفر بودن دوره قبل، درصد رشد گمراهکننده نمایش داده نمی‌شود). برای کاربران محدود، فقط نمای دسترسی سریع مطابق مجوز نمایش داده می‌شود. بخش `جزئیات اتصال` و کنترل نشست (`verify-session-btn`، `logout-btn`) حفظ شدند.
+  - `/app/reports` (**مرکز گزارش‌ها**): ۲۹ گزارش فعال و مجوزمحور در ۷ دسته (`فروش`, `خرید`, `انبار`, `مالی`, `خزانه‌داری`, `پرسنل و حقوق`, `قراردادها`) با الگوی مشترک شامل فیلتر اختصاصی، خلاصه KPI، جستجو، مرتب‌سازی، صفحه‌بندی، چاپ، خروجی Excel و خروجی PDF.
+- **سرویس‌های مستقل از رابط (آمادهٔ اتوماسیون/MCP آینده):**
+  - `frontend/src/services/dashboardService.ts`: تجمیع موازی `Promise.allSettled` از گزارش‌ها و منابع استاندارد ERPNext v15 و HRMS v15.64.14 (بدون N+1، بدون انتقال همه اسناد به فرانت‌اند).
+  - `frontend/src/services/reportsService.ts`: کاتالوگ `REPORT_CATALOG`، اجرای گزارش‌ها و `buildExcelSpreadsheetXml` (فایل `.xls` SpreadsheetML راست‌به‌چپ واقعی با نوع `Number` برای مبالغ تومانی، حفظ صفرهای ابتدایی کدها و خنثی‌سازی Formula Injection).
+- **تعریف دقیق و صحت محاسبات مالی:**
+  - **فروش خالص:** جمع `Sales Invoice.net_total` ثبت‌شده (`docstatus=1`) پس از کسر برگشت از فروش و بدون مالیات.
+  - **سود ناخالص و سود خالص:** از `Profit and Loss Statement` رسمی با اولویت دقیق ردیف `Cost of Goods Sold` (هرگز `Stock Expenses` یا مبلغ خرید معادل بهای تمام‌شده گرفته نمی‌شود).
+  - **نقد و بانک:** تجمیع `GL Entry` (`is_cancelled=0`) فقط روی حساب‌های برگ (`is_group=0`) و با برچسب صریح **«مانده دفتری سیستم»**.
+  - **گردش نقدی:** از `Payment Entry` (`Receive`/`Pay`) با حذف قطعی `Internal Transfer`.
+  - **ارزش انبار:** از `Stock Balance` رسمی (`bal_val`) و هشدار کمبود موجودی فقط از `Item Reorder` واقعی.
+  - **قراردادها و پرسنل:** ارزش قراردادها بدون سند مالی درآمد محسوب نمی‌شود. اطلاعات حقوقی فقط با مجوز واقعی `Employee`/`Salary Slip` نمایش داده می‌شوند.
+- **کامپوننت‌های نمودار قابل استفاده مجدد و موتور PDF واحد:**
+  - `FzTrendChart.vue` و `FzBreakdownBars.vue` (Pure SVG/CSS، واکنش‌گرا، RTL، تم روشن و تاریک، Tooltip فارسی، بدون کتابخانه جدید).
+  - `print/farzam_report/{farzam_report.html,renderer.py}` + میان‌افزار مجوزمحور `frontend/scripts/report-pdf-middleware.mjs` روی `/__farzam_report_pdf` (Allowlist دقیق شناسه‌های گزارش و چک `has_permission(refDoctype, 'read', docname='')`، فونت `Peyda` خالص، لوگوی فرزام، A4 عمودی/افقی خودکار، تکرار `<thead>` و شماره‌صفحه).
+- **عملکرد و شواهد واقعی:**
+  - اجرای واقعی ۸ گزارش استاندارد ERPNext v15 در `farzam.localhost`: مجموع **`721ms`** (`Profit and Loss Statement` ۱۳ ردیف، `Gross Profit` ۲ ردیف، `AR Summary` ۲ ردیف، `AP Summary` ۲ ردیف، `Sales Register` ۲ ردیف، `Cash Flow` ۱۹ ردیف، `Stock Balance` ۰ ردیف واقعی، نقد `Cash - AFC` = `70,000,000` ریال دقیقاً منطبق با `pe_receive_rial` و ۰ انتقال داخلی).
+  - PDF واقعی `WeasyPrint 70.0` (`sample-report.pdf`، `22,831` بایت، A4 افقی ۷ ستونه، فونت `Peyda` و شماره‌صفحه) بازبینی بصری و تأیید شد.
+  - `node scripts/check.mjs --full`: **PASS overall** (`Project structure`, `Git whitespace`, `Typecheck 11.93s`, `Regression tests 1.19s`, `Production build 3.89s`, `Local HTTP /`, `Local HTTP /login`, `Frappe API ping`, `Foundation 135.19s`).
+  - نمودارها با درخواست مالک به نسخهٔ تعاملی **Combo (ستون گرادیانی + منحنی نرم + Fill مساحتی + تعویض حالت ترکیبی/منحنی/ستونی)** و **حلقه‌ای (Donut Ring با نمایش زنده مرکز)** و **میله‌های رتبه‌بندی‌شده گرادیانی** بدون هیچ وابستگی جدید ارتقا یافتند.
+  - تست واحد: `frontend/scripts/dashboard-regression.test.mjs`. تست مرورگر: `frontend/scripts/verify-dashboard.mjs` (تصاویر در `$env:TEMP\farzam-dashboard\`). بدون Commit/Tag/Push.
+
+## MISSION 12.01 — پرسنل و حقوق و دستمزد (HRMS v15.64.14)
+
+- **زیرساخت پایدار Docker و بازیابی:**
+  - بکاپ کامل پیش از نصب در مسیر خارج از Docker و Git: `C:\Users\PC-01\AppData\Local\FarzamBackups\pre-hrms-20261226\` (دیتابیس، فایل‌های عمومی/خصوصی، `site_config_backup.json` و `compose.local.yaml.bak` — همه با `ALL_ARCHIVES_OK`).
+  - ایمیج پایدار `farzam-erpnext-hrms:15.129.3-hrms15.64.14` از `docker/Dockerfile.hrms` بر پایهٔ `frappe/erpnext:v15.129.3` با نصب `--no-cache-dir --no-deps -e` و پین کامل (`HRMS_VERSION=v15.64.14`, `HRMS_COMMIT=d3234063835fc4d1612ba0db2e2ce3ad7211a7b2`) ساخته شد. اختلاف حجم فقط ~۶۰ مگابایت است؛ فضای آزاد دیسک `C:` پس از اجرا **`7.64 GB`**. `weasyprint 70.0` بدون تغییر حفظ شد.
+  - همه ۸ سرویس Frappe در `compose.local.yaml` به ایمیج جدید منتقل و بازسازی شدند. در اجرای محلی `--env-file "C:\Users\PC-01\Documents\ChatGPT\farzamerpnext\.env"` استفاده می‌شود.
+  - **روش بازیابی (Rollback):** ابتدا سرویس‌های نویسنده (`backend`, `websocket`, `queue-short`, `queue-long`, `scheduler`, `frontend`) را متوقف کنید، `compose.local.yaml.bak` را بازگردانید و دیتابیس و فایل‌ها را از بکاپ `pre-hrms-20261226` قبل از بالاآوردن ایمیج قدیمی بازیابی کنید. دیتابیس مهاجرت‌یافته را بدون بررسی با ایمیج قدیمی اجرا نکنید.
+- **اسکیمای تأییدشده و Idempotent (`scripts/setup-hrms-farzam.py`):**
+  - سه Custom Field اختیاری روی `Employee` (حفظ صفرهای ابتدایی): `farzam_national_id` (`Data`, 10)، `farzam_insurance_no` (`Data`, 30)، `farzam_insurance_status` (`Select`: `بیمه‌شده` / `در حال بررسی` / `معاف` / `بدون بیمه`).
+  - اتصال حساب‌های پیش‌فرض شرکت `Ati farzam Co.`: `default_payroll_payable_account -> Payroll Payable - AFC` و `default_employee_advance_account -> Employee Advances - AFC` (بدون حساب جدید، مانده اولیه یا سند واقعی).
+- **رابط درون‌پنلی و PDF:**
+  - ۵ بخش اصلی در `/app/hr` (`نمای کلی`, `پرسنل`, `کارکرد ماهانه`, `حقوق و دستمزد`, `تنظیمات`) و پروندهٔ مستقل `/app/hr/employees/:id` متصل به `App Shell` با مجوز `Employee` / `Salary Slip` / `Payroll Entry`.
+  - فرم‌های مشترک: `FzEmployeeModal.vue`، `FzAdvanceModal.vue`، `FzLeaveModal.vue` و `FzPayslipPreviewModal.vue`.
+  - فیش حقوقی اختصاصی آفلاین `print/farzam_payslip/{farzam_payslip.html,renderer.py}` با WeasyPrint 70.0، فونت `Peyda` خالص، لوگوی رسمی، ارقام فارسی، مبلغ به حروف، تاریخ شمسی، تفکیک سهم کارفرما از خالص پرداختی و واترمارک وضعیت سند. میان‌افزار محلی مجوزمحور: `frontend/scripts/payslip-middleware.mjs` روی `/__farzam_payslip/:name`.
+  - **اصلاحات کنترل‌شده در بازبینی بصری و PDF:** حذف `dir="ltr"` اضافی از مبالغ `تومان`، هم‌ترازی LTR کدهای پرسنلی زیر نام کارمند، اصلاح باگ `rstrip("0")` در `renderer.py` (تبدیل اشتباه `30` به `3` با `format_num_fa` رفع شد)، جای‌گذاری دقیق واترمارک `لغوشده` و `flex-wrap` در `FzRecordHeader.vue` برای عرض ۳۲۰ پیکسل.
+- **یافته‌های واقعی ERPNext/HRMS نیازمند تأیید مالک و حسابدار (بدون تغییر خودسرانه):**
+  1. **حساب `Employee Advances - AFC` ناسازگار است:** `account_type` فعلی آن **`Payable`** است (۰ رکورد GL)، اما HRMS `v15.64.14` (`employee_advance.py:80`) اکیداً نوع **`Receivable`** می‌خواهد و ثبت `Employee Advance` را مسدود می‌کند. حساب واقعی دستکاری نشد.
+  2. **نیاز به `Holiday List` پیش‌فرض:** `Salary Slip` روی ERPNext/HRMS برای محاسبهٔ روزهای کاری به `Holiday List` روی شرکت یا کارمند نیاز دارد (`Please set a default Holiday List`). تقویم رسمی تعطیلات ۱۴۰۵ بدون تأیید مالک ایجاد نشد.
+  3. **نرخ‌های قانونی حقوق ایران:** هیچ نرخ بیمه، مالیات، حداقل دستمزد، حق مسکن، بن خواربار یا ضریب اضافه‌کاری حدس زده نشد. قوانین باید با دورهٔ اعتبار (`Payroll Period` و `Income Tax Slab`) توسط مالک/حسابدار تأیید و ثبت شوند.
+  4. **`Employee.iban`:** اعتبارسنجی mod-97 بومی Frappe فعال است.
+- **شواهد آزمون:**
+  - `node scripts/check.mjs --quick`: **PASS** (ساختار، whitespace، `vue-tsc` و همه تست‌های واحد شامل `hr-regression.test.mjs`).
+  - `node scripts/check.mjs --full`: **PASS overall** (`Project structure`, `Git whitespace`, `Typecheck`, `Regression tests`, `Production build 3.62s`, `Local HTTP /`, `Local HTTP /login`, `Frappe API ping`, `Foundation 128.34s`).
+  - `scripts/verify-hr-transaction.py` (تراکنش Rollback واقعی ERPNext v15 + HRMS، بدون باقی‌مانده در DB): **PASS** (`company_defaults`, `employee_leading_zeros`, `payroll_period`, `salary_structure_and_assignment`, `attendance_duplicate_guard`, `salary_slip_draft_no_gl`, `salary_slip_submit_and_dup_guard`, `salary_slip_cancel`, `employee_advance_synthetic_receivable` با `gl=0`, `leave_application` و گزارش دقیق ناسازگاری `Employee Advances - AFC`).
+  - تولید PDF واقعی WeasyPrint 70.0 (`sample-payslip.pdf`, `26480` بایت, `%PDF-`, `format_num_fa` assert PASS) و بازبینی بصری صفحه ۱ تأیید شد.
+  - `node frontend/scripts/verify-hr.mjs` (دادهٔ شبیه‌سازی‌شده، عرض‌های ۳۲۰/۳۹۰/۷۶۸/۱۴۴۰ × روشن/تاریک، ۵ تب، مودال‌ها و پروندهٔ کارمند، ۰ overflow و ۰ لینک خارجی به `/__frappe/`): **PASS** (تصاویر در `$env:TEMP\farzam-hr\`).
+  - **بدون Commit، Tag، Push یا Merge** (تغییرات `MISSION 11.01` قراردادها و Motion دست‌نخورده حفظ شدند).
+
+## MISSION 11.01 — قراردادهای فرزام
+
+- `/app/contracts` فهرست، جستجو، فیلتر وضعیت و طرف، صفحه‌بندی و شمارش قراردادهای فعال و نزدیک سررسید است. `/app/contracts/:id` پروندهٔ مستقل است. هر دو از فرم مشترک، تقویم شمسی و کنترل مجوزهای ERPNext استفاده می‌کنند.
+- ذخیره در `Contract` استاندارد ERPNext v15 انجام می‌شود. شماره بومی `CON-.YYYY.-.#####` است. عنوان، شرایط پرداخت و شرح در متن خوانای `contract_terms` نگهداری می‌شوند. انتخاب الگو فقط از `Contract Template` است و به معنی اجرای قالب در فرزام نیست. ویرایش پیش‌نویس فیلدهای خارج از فرم را حفظ می‌کند.
+- وضعیت سند از `docstatus` و وضعیت بومی `Unsigned/Active/Inactive` می‌آید. برچسب سررسید جداگانه محاسبه می‌شود. لغو سند سابقه را حفظ می‌کند و معنای فسخ حقوقی ندارد. حذف در رابط به پیش‌نویس مجاز و تأیید صریح محدود است.
+- فاکتور خرید یا فروش فقط با انتخاب صریح ثبت می‌شود. مبلغ از همان فاکتور مجاز خوانده می‌شود و ریال به تومان نمایش داده می‌شود. `Contract` فیلد مبلغ مستقل یا شماره بیرونی ندارد. پیوست اصلی و الحاقیه‌ها با نام روشن در `File` خصوصی همان قرارداد نگهداری می‌شوند. فیلد مستقل «فایل اصلی» و «توضیح فایل» در مدل استاندارد موجود نیست.
+- بازآزمایی: `node scripts/check.mjs --quick`، سپس با Vite محلی `node frontend/scripts/verify-contracts.mjs`. تصاویر دادهٔ مصنوعی خارج از مخزن در پوشهٔ موقت `farzam-contracts` هستند. آزمون ERPNext روی دادهٔ مصنوعی از `Get-Content -Raw -Encoding utf8 scripts/verify-contract-transaction.py | docker exec -i farzam-local-backend-1 env/bin/python -` استفاده می‌کند.
+- شواهد: Quick، ساخت پروژه و اتصال HTTP به ERPNext موفق بودند. مرحلهٔ Foundation پس از رسیدن اجرای اولیهٔ Full به سقف زمان، جداگانه با `node frontend/scripts/verify-foundation.mjs --read-only` پاس شد. آزمون مرورگر قراردادها با نشست شبیه‌سازی‌شده در عرض‌های ۳۲۰، ۳۹۰ و ۱۴۴۰ و هر دو تم موفق شد و ثبت، پیوست خصوصی، ویرایش، جستجو، فیلتر و کنترل‌های حساب فقط‌خواندنی را پوشش داد. آزمون واقعی ERPNext در ۱۲ سناریو با Rollback و بدون اثر مالی یا انباری موفق شد. بازبینی با نشست واقعی یک کاربر عملیاتی باز است.
+- تأیید مالک برای استفاده از دادهٔ واقعی و تصمیم دربارهٔ مبلغ مستقل، شمارهٔ بیرونی یا تفکیک ساختاریافتهٔ مستندات پس از بررسی نمونهٔ قرارداد در [DECISIONS](DECISIONS.md) باز است. تغییرات مأموریت محلی و بدون Commit، Tag یا Push هستند.
 
 ## MISSION 10.01 — حسابداری فرزام (Farzam Accounting)
 
@@ -14,7 +101,7 @@
 
 ## بک‌لاگ تصمیمات باز و زیرساخت‌های نصب‌نشده (Open Gaps for Owner / Future Phases)
 
-- **HRMS نصب نیست:** اپ‌های نصب‌شده فقط `frappe` و `erpnext` هستند (`Employee Advance: false`, `Expense Claim: false`). به همین دلیل، تنخواه فعلاً بر پایهٔ **مدل ۱** (حساب نقدی تحت کنترل شرکت) فعال است. پیاده‌سازی مدل ۲ (پیش‌پرداخت کارکنان، ثبت هزینهٔ تنخواه با رسید، مسئول و سقف مجاز/حداقل مانده هشدار) منتظر تأیید مدل مالی و Schema حداقلی یا نصب HRMS توسط مالک است.
+- **HRMS `v15.64.14` نصب شد (مأموریت ۱۲.۰۱):** اپ‌های نصب‌شده اکنون `frappe`، `erpnext` و `hrms` هستند. استفاده عملیاتی از `Employee Advance` منتظر تغییر `account_type` حساب `Employee Advances - AFC` از `Payable` به `Receivable` است. پیاده‌سازی مدل ۲ تنخواه (مسئول/سقف/ثبت هزینه با رسید) در گام جداگانه قابل بررسی است.
 - **چرخه کامل چک ایرانی (صیادی):** ERPNext v15 به‌صورت بومی فقط چک در `Payment Entry` (`reference_no`, `reference_date`, `clearance_date`) دارد. ثبت چک پایه داخل پنل فعال است؛ پیاده‌سازی چرخهٔ کامل (`دریافت‌شده` ← `در جریان وصول` ← `وصول‌شده` ← `برگشتی`/`واگذارشده`/`عودت‌شده`) نیازمند طراحی DocType حداقلی چک و تأیید حساب‌های واسط توسط مالک و حسابدار است.
 - **اطلاعات واقعی شرکت `Ati farzam Co.` در ERPNext:** فیلدهای `tax_id`، `registration_details`، تلفن، وب‌سایت، نشانی، `Letter Head`، `Bank` و `Bank Account` واقعی هنوز وارد نشده‌اند. همچنین در `Mode of Payment` فعلاً فقط `Cash` دارای `default_account` است. سیستم هیچ مقدار جعلی نمایش نمی‌دهد و پس از ثبت واقعی در ERPNext یا از تب «تنظیمات/حساب‌ها»، خودکار در خزانه‌داری و فاکتور اعمال می‌شوند.
 - **الگوی ارزش افزودهٔ ۱۰٪ فروش:** فقط الگوی تاریخی ۷٪ (`Iran Tax - AFC`) وجود دارد؛ کلید ارزش افزوده در فرم فروش تا تعریف و تأیید الگوی رسمی ۱۰٪ غیرفعال است.

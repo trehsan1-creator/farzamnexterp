@@ -48,6 +48,18 @@ export const routes: RouteRecordRaw[] = [
     meta: { title: 'پروندهٔ تأمین‌کننده | Farzam Next ERP', shellTitle: 'پروندهٔ تأمین‌کننده', requiresAuth: true }
   },
   {
+    path: '/app/contracts',
+    name: 'contracts',
+    component: () => import('../pages/contracts.vue'),
+    meta: { title: 'قراردادها | Farzam Next ERP', shellTitle: 'قراردادها', requiresAuth: true }
+  },
+  {
+    path: '/app/contracts/:id',
+    name: 'contract-record',
+    component: () => import('../pages/contract-record.vue'),
+    meta: { title: 'پروندهٔ قرارداد | Farzam Next ERP', shellTitle: 'پروندهٔ قرارداد', requiresAuth: true }
+  },
+  {
     path: '/app/items',
     name: 'items',
     component: () => import('../pages/items.vue'),
@@ -154,5 +166,35 @@ export const routes: RouteRecordRaw[] = [
     name: 'accounting-voucher',
     component: () => import('../pages/accounting-voucher.vue'),
     meta: { title: 'سند حسابداری | Farzam Next ERP', shellTitle: 'سند حسابداری', requiresAuth: true }
+  },
+  {
+    path: '/app/hr',
+    name: 'hr',
+    component: () => import('../pages/hr.vue'),
+    meta: { title: 'پرسنل و حقوق | Farzam Next ERP', shellTitle: 'پرسنل و حقوق', requiresAuth: true }
+  },
+  {
+    path: '/app/hr/employees/:id',
+    name: 'hr-employee-record',
+    component: () => import('../pages/hr-employee-record.vue'),
+    meta: { title: 'پروندهٔ کارمند | Farzam Next ERP', shellTitle: 'پروندهٔ کارمند', requiresAuth: true }
+  },
+  {
+    path: '/app/reports',
+    name: 'reports',
+    component: () => import('../pages/reports.vue'),
+    meta: { title: 'مرکز گزارش‌ها | Farzam Next ERP', shellTitle: 'مرکز گزارش‌ها', requiresAuth: true }
+  },
+  {
+    path: '/app/settings',
+    name: 'settings',
+    component: () => import('../pages/settings.vue'),
+    meta: { title: 'مرکز تنظیمات | Farzam Next ERP', shellTitle: 'تنظیمات', requiresAuth: true }
+  },
+  {
+    path: '/app/settings/:section',
+    name: 'settings-section',
+    component: () => import('../pages/settings.vue'),
+    meta: { title: 'تنظیمات | Farzam Next ERP', shellTitle: 'تنظیمات', requiresAuth: true }
   }
 ]

@@ -2,6 +2,14 @@
 
 نسخه توسعهٔ محلی و انتشار `01.07.00` شامل **حسابداری فرزام (`MISSION 10.01`)** بر پایهٔ `01.06.00` (`c19abbd`, تگ `v01.06.00`) است. انتشار عمومی منوط به تعیین تکلیف مجوز دارایی‌ها است.
 
+مأموریت ۱۴.۰۱ (**مرکز تنظیمات یکپارچه — آخرین ماژول فاز ساخت اولیه پنل**) در `/app/settings` و `/app/settings/:section` با ۱۰ دستهٔ مجوزمحور متصل به منابع واقعی ERPNext/Frappe/HRMS (بدون Settings Store موازی، بدون تغییر Schema، بدون ذخیره تنظیمات مالی در `localStorage` و بدون دسترسی Docker/Shell) تکمیل شد. جمع‌بندی وضعیت کل ماژول‌ها در [HANDOFF](HANDOFF.md) آمده است.
+
+مأموریت ۱۳.۰۱ (**داشبورد مدیریتی و مرکز گزارش‌ها**) بدون افزودن هیچ وابستگی جدیدی، `/app` را به داشبورد تصمیم‌گیری واقعی (برای کاربران دارای مجوز مدیریتی، با حفظ نمای دسترسی سریع برای کاربران محدود) و `/app/reports` را به مرکز ۲۹ گزارش فعال در ۷ دسته با خروجی **Excel (`.xls` SpreadsheetML راست‌به‌چپ با نوع عددی واقعی)** و **PDF آفلاین `WeasyPrint 70.0`** مجهز کرده است. جزئیات، فرمول‌های مالی و شواهد در [HANDOFF](HANDOFF.md) آمده‌اند.
+
+مأموریت ۱۲.۰۱ (**پرسنل و حقوق و دستمزد — `Farzam HR & Payroll`**) پس از نصب پایدار **Frappe HRMS `v15.64.14`** با ایمیج اختصاصی `farzam-erpnext-hrms:15.129.3-hrms15.64.14` (`weasyprint 70.0` حفظ شد، بکاپ کامل خارج از Git و Docker) به‌صورت درون‌پنلی در `/app/hr` و `/app/hr/employees/:id` همراه با ۳ فیلد اختیاری روی `Employee` و قالب فیش حقوقی آفلاین (`print/farzam_payslip/`) اضافه شده است. یافته‌های واقعی بک‌اند (`Employee Advances - AFC` نیازمند نوع `Receivable`، نبود `Holiday List` پیش‌فرض و نرخ‌های قانونی ایران) در [HANDOFF](HANDOFF.md) ثبت شده‌اند.
+
+مأموریت ۱۱.۰۱ فهرست و پروندهٔ قرارداد را بر پایهٔ `Contract` و `File` بومی ERPNext به پنل محلی اضافه کرده است. وضعیت تحویل، روش بازآزمایی و محدودیت فیلدهای استاندارد در [HANDOFF](HANDOFF.md) آمده‌اند.
+
 مأموریت ۱۰.۰۱ ماژول **حسابداری فرزام (`Farzam Accounting`)** را به‌صورت ۱۰۰٪ درون‌پنلی در `/app/accounting` (۵ تب اصلی) و `/app/accounting/vouchers/:type/:id` بر پایهٔ DocTypeها و گزارش‌های استاندارد ERPNext v15 (`Account`, `GL Entry`, `Journal Entry`, `Fiscal Year`, `Accounting Period`, `Period Closing Voucher`, `Cost Center`, `Company`, `Accounts Settings` و `query_report.run`) پیاده کرد و پنل مجوزمحور آثار حسابداری (`FzDocumentGlPanel`) را به فروش، خرید و خزانه‌داری متصل نمود. جزئیات و تصمیمات باز در [HANDOFF](HANDOFF.md) ثبت شده‌اند.
 
 مأموریت ۰۹.۰۱ ماژول **خزانه‌داری فرزام (`Farzam Treasury`)** را به‌صورت ۱۰۰٪ درون‌پنلی در `/app/treasury`، `/app/treasury/accounts/:id` و `/app/treasury/payments/:id` بر پایهٔ DocTypeها و گزارش‌های استاندارد ERPNext v15 همراه با ۲۸ لوگوی واقعی آفلاین بانک‌های ایرانی (`FzBankLogo.vue`)، مغایرت بانکی بومی درون‌پنل و اتصال به فروش/خرید/مشتری/تأمین‌کننده پیاده کرد. تمام لینک‌های خروجی به Frappe Desk حذف شدند. جزئیات، شواهد تراکنش Rollback و شکاف‌های منتظر تأیید مالک در [HANDOFF](HANDOFF.md) ثبت شده‌اند.
@@ -18,12 +26,12 @@ UX.03.1 و UX.04 در شاخهٔ محلی شامل حفظ وضعیت سایدب�
 
 مأموریت ۰۴.۰۳: محدودیت مصوب قیمت کالا از صفر تا ۱۰ میلیارد ریال صحیح در رابط اعمال و آزمون مرزها با Rollback و Quick تأیید شد. جزئیات در HANDOFF آمده است.
 
-- **آخرین به‌روزرسانی:** `2026-12-25`
+- **آخرین به‌روزرسانی:** `2026-12-26`
 - **وضعیت فاز Design Foundation:** تأیید فنی و ثبت محلی توسط مالک مجاز شده است.
 - **نسخه پایه قبلی (Git Tag):** `v01.06.00` (`c19abbd`)
 - **نسخه توسعهٔ محلی:** `01.07.00` مطابق [CHANGELOG.md](../CHANGELOG.md).
 - **Worktree فعال:** `C:\Users\PC-01\Documents\ChatGPT\farzam-antigravity`
-- **Branch فعال:** `antigravity/ui` با مأموریت‌های ۰۱.۰۲ تا ۰۶.۰۱ (شامل خرید ساده‌شده، تفکیک کالا/خدمت، Motion و انبار).
+- **Branch فعال:** `antigravity/ui` با نسخهٔ پایهٔ حسابداری و تغییرات محلی مأموریت قراردادها.
 - **مرجع طراحی و استاندارد کامپوننت‌ها:** [Fluid Luxury v1](DESIGN_SYSTEM.md)
 - **نقشه و محدوده اجرایی مصوب:** [ROADMAP](ROADMAP.md)، تصمیم D-25 در [DECISIONS](DECISIONS.md). اولین ماژول عملیاتی، مدیریت مشتریان، آمادهٔ بازبینی بصری مالک است.
 
@@ -33,9 +41,9 @@ UX.03.1 و UX.04 در شاخهٔ محلی شامل حفظ وضعیت سایدب�
 
 - **پشته اجرا:** Windows + WSL2 (`docker-desktop` Running) + Docker Desktop (`C:\Program Files\Docker\Docker\resources\bin\docker.exe`)
 - **URL محلی ERPNext:** `http://farzam.localhost:8080`
-- **نسخه‌های واقعی داخل `farzam-local-backend-1`:** `erpnext 15.129.3` · `frappe 15.132.1` · `mariadb 10.11` (healthy) · `redis 7-alpine` (دو نمونه `cache` / `queue`)
-- **کانتینرهای فعال (9 سرویس):** `frontend`, `backend`, `websocket`, `queue-short`, `queue-long`, `scheduler`, `redis-cache`, `redis-queue`, `db`
-- **وضعیت اپ اختصاصی `farzam_erp`:** هنوز ایجاد نشده (`apps/` و `sites/apps.txt` فقط `erpnext` و `frappe`).
+- **نسخه‌های واقعی داخل `farzam-local-backend-1`:** `erpnext 15.129.3` · `frappe 15.132.1` · `hrms 15.64.14` · `weasyprint 70.0` · `mariadb 10.11` (healthy) · `redis 7-alpine` (دو نمونه `cache` / `queue`)
+- **کانتینرهای فعال (9 سرویس):** `frontend`, `backend`, `websocket`, `queue-short`, `queue-long`, `scheduler`, `redis-cache`, `redis-queue`, `db` (۸ سرویس Frappe روی ایمیج `farzam-erpnext-hrms:15.129.3-hrms15.64.14`)
+- **وضعیت اپ اختصاصی `farzam_erp`:** هنوز ایجاد نشده (`apps/` و `sites/apps.txt` شامل `frappe`, `erpnext`, `hrms`).
 - محیط محلی ایمیج رسمی ERPNext را مستقیم اجرا می‌کند. زیرساخت دموی تک‌کانتینری از مخزن کنار گذاشته شد.
 
 ## 2. ساختار Git و Worktreeها

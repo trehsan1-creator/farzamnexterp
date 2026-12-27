@@ -1,6 +1,16 @@
 # Farzam Next ERP - Changelog
 
-> نسخه توسعهٔ محلی `01.07.00` بر مبنای نسخهٔ `01.06.00` است.
+> نسخه توسعهٔ محلی `01.08.00` بر مبنای نسخهٔ `01.07.00` است.
+
+---
+
+## [01.08.00] — Contracts, HRMS Payroll, Management Dashboard & Reports, Unified Settings (2026-12-27)
+
+- **قراردادها (`MISSION 11.01`):** فهرست و پروندهٔ قرارداد در `/app/contracts` و `/app/contracts/:id` مبتنی بر `Contract` و `File` خصوصی استاندارد ERPNext v15.
+- **پرسنل و حقوق و دستمزد (`MISSION 12.01`):** نصب پایدار `Frappe HRMS v15.64.14` (`docker/Dockerfile.hrms` با حفظ `weasyprint 70.0`)، ۳ فیلد اختیاری روی `Employee` (`farzam_national_id`, `farzam_insurance_no`, `farzam_insurance_status`)، ۵ بخش درون‌پنلی `/app/hr` و پرونده `/app/hr/employees/:id`، فارسی‌سازی مقادیر پیش‌فرض (`hrLabels.ts`) و فیش حقوقی آفلاین PDF (`print/farzam_payslip/`).
+- **داشبورد مدیریتی و مرکز گزارش‌ها (`MISSION 13.01`):** داشبورد مجوزمحور `/app` با ۸ بازهٔ شمسی، نمودارهای تعاملی SVG/CSS (`FzTrendChart` ترکیبی/منحنی/ستونی و `FzBreakdownBars` حلقه‌ای/رتبه‌بندی‌شده)، مرکز ۲۹ گزارش در `/app/reports`، خروجی Excel راست‌به‌چپ (`.xls` SpreadsheetML) و موتور PDF واحد (`print/farzam_report/`).
+- **مرکز تنظیمات یکپارچه (`MISSION 14.01`):** ۱۰ دستهٔ مجوزمحور در `/app/settings` و `/app/settings/:section` متصل به منابع واقعی ERPNext/Frappe/HRMS (بدون Settings Store موازی، قفل ایمنی آخرین مدیر سیستم، Allowlist پچ شرکت و وضعیت سیستم فقط‌خواندنی).
+- **بهبود Motion و رابط:** یکپارچه‌سازی `useFarzamTheme`، انیمیشن‌های Fluid Luxury و واکنش‌گرایی `۳۲۰` تا `۱۴۴۰` پیکسل.
 
 ---
 

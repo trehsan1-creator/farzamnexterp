@@ -163,14 +163,14 @@ const digits = (n: number) => formatLocalizedNumber(n) ?? ''
             <summary class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 py-3 text-sm cursor-pointer">
               <span class="grid gap-1">
                 <strong>{{ row.label }}</strong>
-                <span class="text-xs text-muted"><bdi dir="ltr">{{ row.code }}</bdi> <UIcon name="i-lucide-chevron-down" /></span>
+                <span class="text-xs text-muted"><bdi dir="ltr">{{ row.code }}</bdi> <UIcon name="i-lucide-chevron-down" class="fz-disclosure-icon" /></span>
               </span>
               <span class="grid gap-1 justify-items-end">
                 <strong class="tabular-nums">{{ formatCurrency(row.amountRial) }}</strong>
                 <UBadge :color="statusColor(row.status)" variant="subtle">{{ row.status }}</UBadge>
               </span>
             </summary>
-            <div class="flex flex-wrap gap-2 text-sm pb-3">{{ row.category }} · {{ formatIranianAmount(row.amountRial, 'rial') }}</div>
+            <div class="fz-disclosure-body flex flex-wrap gap-2 text-sm pb-3">{{ row.category }} · {{ formatIranianAmount(row.amountRial, 'rial') }}</div>
           </details>
         </li>
       </ul>

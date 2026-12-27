@@ -1,7 +1,7 @@
 const listMemory = new Map<string, Record<string, unknown>>()
 const scrollMemory = new Map<string, number>()
 
-export const LIST_ROUTE_NAMES: ReadonlySet<string> = new Set(['customers', 'suppliers', 'items', 'purchasing'])
+export const LIST_ROUTE_NAMES: ReadonlySet<string> = new Set(['customers', 'suppliers', 'items', 'purchasing', 'contracts'])
 
 /**
  * Keeps list filters, pagination and loaded rows for the lifetime of the tab

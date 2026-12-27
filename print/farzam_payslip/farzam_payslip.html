@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <title>فیش حقوقی — {{ slip.name }}</title>
+  <style>
+    {% if assets.font_regular %}@font-face { font-family: 'Peyda'; src: url('data:font/woff2;base64,{{ assets.font_regular }}') format('woff2'); font-weight: 400; font-style: normal; }{% endif %}
+    {% if assets.font_medium %}@font-face { font-family: 'Peyda'; src: url('data:font/woff2;base64,{{ assets.font_medium }}') format('woff2'); font-weight: 500; font-style: normal; }{% endif %}
+    {% if assets.font_semibold %}@font-face { font-family: 'Peyda'; src: url('data:font/woff2;base64,{{ assets.font_semibold }}') format('woff2'); font-weight: 600; font-style: normal; }{% endif %}
+    {% if assets.font_bold %}@font-face { font-family: 'Peyda'; src: url('data:font/woff2;base64,{{ assets.font_bold }}') format('woff2'); font-weight: 700; font-style: normal; }{% endif %}
+
+    @page {
+      size: A4 portrait;
+      margin: 12mm 12mm 14mm;
+    }
+    * { box-sizing: border-box; font-family: 'Peyda', sans-serif; }
+    body {
+      margin: 0;
+      padding: 0;
+      background: #ffffff;
+      color: #102333;
+      font-size: 9.5pt;
+      line-height: 1.55;
+      direction: rtl;
+    }
+    .watermark {
+      position: absolute;
+      top: 48mm;
+      left: 50%;
+      transform: translateX(-50%) rotate(-24deg);
+      font-size: 40pt;
+      font-weight: 700;
+      color: rgba(16, 35, 51, 0.08);
+      border: 3.5px solid rgba(16, 35, 51, 0.08);
+      padding: 6px 26px;
+      border-radius: 10px;
+      z-index: 0;
+      pointer-events: none;
+    }
+    .watermark.cancelled { color: rgba(180, 35, 24, 0.12); border-color: rgba(180, 35, 24, 0.12); }
+    .page { position: relative; z-index: 1; }
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      border-bottom: 2px solid #102333;
+      padding-bottom: 10px;
+      margin-bottom: 14px;
+    }
+    .brand img.logo { height: 28px; display: block; margin-bottom: 4px; }
+    .doc-title { font-size: 14pt; font-weight: 700; color: #102333; margin: 2px 0; }
+    .accent-bar { display: inline-block; width: 4px; height: 14px; background: #F26422; border-radius: 2px; vertical-align: middle; margin-left: 6px; }
+    .muted { color: #526273; font-size: 8.5pt; }
+    .meta { text-align: left; font-size: 8.5pt; line-height: 1.7; }
+    .meta strong { color: #102333; }
+    .ltr { direction: ltr; unicode-bidi: isolate; display: inline-block; }
+    .card {
+      border: 1px solid #d7dfe7;
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+      background: #f9fbfc;
+    }
+    .info-grid {
+      display: table;
+      width: 100%;
+      border-collapse: collapse;
+    }
+    .info-row { display: table-row; }
+    .info-cell { display: table-cell; width: 33.33%; padding: 3px 6px; font-size: 8.8pt; vertical-align: top; }
+    .info-label { color: #526273; font-size: 8pt; }
+    .tables-wrap { display: table; width: 100%; table-layout: fixed; border-spacing: 8px 0; margin: 0 -8px 12px; }
+    .half { display: table-cell; width: 50%; vertical-align: top; }
+    table.grid { width: 100%; border-collapse: collapse; font-size: 8.8pt; }
+    table.grid th {
+      background: #102333;
+      color: #ffffff;
+      padding: 6px 8px;
+      text-align: right;
+      font-weight: 600;
+      font-size: 8.5pt;
+    }
+    table.grid th.num, table.grid td.num { text-align: left; }
+    table.grid td { padding: 5.5px 8px; border-bottom: 1px solid #e3e8ee; }
+    table.grid tr.total td { font-weight: 700; background: #f2f5f8; border-top: 1.5px solid #102333; border-bottom: none; }
+    .summary {
+      border: 1.5px solid #102333;
+      border-radius: 8px;
+      padding: 10px 14px;
+      background: #ffffff;
+      margin-bottom: 12px;
+    }
+    .net-line { display: flex; justify-content: space-between; align-items: baseline; }
+    .net-value { font-size: 14pt; font-weight: 700; color: #102333; }
+    .words { margin-top: 4px; font-size: 8.8pt; color: #334155; }
+    .confidential { font-size: 7.8pt; color: #64748b; text-align: center; margin-top: 18px; border-top: 1px solid #e3e8ee; padding-top: 6px; }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 8pt;
+      font-weight: 600;
+      background: #eef2f6;
+      color: #102333;
+    }
+    .badge.ok { background: #e8f5ee; color: #136c3e; }
+    .badge.warn { background: #fef3c7; color: #92400e; }
+    .badge.bad { background: #fee4e2; color: #b42318; }
+  </style>
+</head>
+<body>
+  {% if slip.docstatus == 0 %}<div class="watermark">پیش‌نویس</div>{% elif slip.docstatus == 2 %}<div class="watermark cancelled">لغوشده</div>{% endif %}
+  <div class="page">
+    <div class="header">
+      <div class="brand">
+        {% if assets.lockup_dark %}<img class="logo" src="data:image/svg+xml;base64,{{ assets.lockup_dark }}" alt="Farzam" />{% endif %}
+        <div class="doc-title"><span class="accent-bar"></span>فیش حقوقی کارکنان</div>
+        <div class="muted">{{ company_name }}</div>
+      </div>
+      <div class="meta">
+        <div>شماره سند: <strong class="ltr">{{ slip.name }}</strong></div>
+        <div>دوره حقوق: <strong>{{ period_text }}</strong></div>
+        <div>تاریخ صدور: <strong>{{ posting_date_fa }}</strong></div>
+        <div>
+          وضعیت سند:
+          <span class="badge {% if slip.docstatus == 1 %}ok{% elif slip.docstatus == 2 %}bad{% else %}warn{% endif %}">{{ doc_status_fa }}</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="info-grid">
+        <div class="info-row">
+          <div class="info-cell"><div class="info-label">نام و نام خانوادگی</div><strong>{{ employee.employee_name or slip.employee_name }}</strong></div>
+          <div class="info-cell"><div class="info-label">کد پرسنلی</div><strong class="ltr">{{ slip.employee }}</strong></div>
+          <div class="info-cell"><div class="info-label">کد ملی</div><strong class="ltr">{{ employee.farzam_national_id or '—' }}</strong></div>
+        </div>
+        <div class="info-row">
+          <div class="info-cell"><div class="info-label">سمت</div><strong>{{ slip.designation or employee.designation or '—' }}</strong></div>
+          <div class="info-cell"><div class="info-label">واحد سازمانی</div><strong>{{ slip.department or employee.department or '—' }}</strong></div>
+          <div class="info-cell"><div class="info-label">شماره بیمه</div><strong class="ltr">{{ employee.farzam_insurance_no or '—' }}</strong></div>
+        </div>
+        <div class="info-row">
+          <div class="info-cell"><div class="info-label">کارکرد / روزهای پرداختی</div><strong>{{ payment_days_fa }} از {{ working_days_fa }} روز</strong></div>
+          <div class="info-cell"><div class="info-label">غیبت / مرخصی بدون حقوق</div><strong>{{ absent_days_fa }} روز / {{ lwp_days_fa }} روز</strong></div>
+          <div class="info-cell"><div class="info-label">حساب بانکی / شبا</div><strong class="ltr">{{ employee.iban or employee.bank_ac_no or '—' }}</strong></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="tables-wrap">
+      <div class="half">
+        <table class="grid">
+          <thead><tr><th>دریافتی‌ها و مزایا</th><th class="num">مبلغ (تومان)</th></tr></thead>
+          <tbody>
+            {% for row in earnings %}
+            <tr><td>{{ row.label }}</td><td class="num"><span class="ltr">{{ row.amount_fa }}</span></td></tr>
+            {% else %}
+            <tr><td colspan="2" class="muted">موردی ثبت نشده است</td></tr>
+            {% endfor %}
+            <tr class="total"><td>مجموع دریافتی‌ها (ناخالص)</td><td class="num"><span class="ltr">{{ gross_fa }}</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="half">
+        <table class="grid">
+          <thead><tr><th>کسورات</th><th class="num">مبلغ (تومان)</th></tr></thead>
+          <tbody>
+            {% for row in deductions %}
+            <tr><td>{{ row.label }}</td><td class="num"><span class="ltr">{{ row.amount_fa }}</span></td></tr>
+            {% else %}
+            <tr><td colspan="2" class="muted">کسوراتی ثبت نشده است</td></tr>
+            {% endfor %}
+            <tr class="total"><td>مجموع کسورات</td><td class="num"><span class="ltr">{{ total_ded_fa }}</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    {% if employer_rows %}
+    <div class="card">
+      <div class="info-label" style="margin-bottom:4px;font-weight:600;">هزینه‌های سهم کارفرما (جدا از کسورات کارمند)</div>
+      <table class="grid">
+        <tbody>
+          {% for row in employer_rows %}
+          <tr><td>{{ row.label }}</td><td class="num"><span class="ltr">{{ row.amount_fa }}</span></td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% endif %}
+
+    <div class="summary">
+      <div class="net-line">
+        <span style="font-weight:700;font-size:10.5pt;">خالص قابل پرداخت به کارمند:</span>
+        <span class="net-value">{{ net_fa }} تومان</span>
+      </div>
+      {% if net_words %}
+      <div class="words"><strong>به حروف:</strong> {{ net_words }} تومان</div>
+      {% endif %}
+    </div>
+
+    <div class="confidential">
+      این فیش حقوقی محرمانه است و منحصراً جهت اطلاع کارمند و امور مالی شرکت آتی فرزام ایرانیان صادر شده است. — تاریخ تولید: {{ generated_at_fa }}
+    </div>
+  </div>
+</body>
+</html>

@@ -80,6 +80,11 @@ function isExternalUrl(url) {
   return !url.startsWith(BASE)
 }
 
+function waitForTheme(page, mode) {
+  // Sample the settled palette and control timings after the page blend.
+  return page.locator(`html.${mode}:not([data-fz-theme-motion])`).waitFor({ state: 'attached' })
+}
+
 async function measureContrast(locator, { placeholder = false, focus = false } = {}) {
   return locator.evaluate((element, { placeholder, focus }) => {
     const canvas = document.createElement('canvas')
@@ -468,9 +473,15 @@ async function run() {
       for (const theme of ['light', 'dark']) {
         const ctx = await newContext({ viewport: { width, height }, locale: 'fa-IR', reducedMotion: 'reduce', hasTouch: width < 1024 })
         try {
-          await ctx.route(/\/api\/method\//, route => route.fulfill({
-            json: { message: route.request().url().includes('get_logged_user') ? 'preview-user@example.invalid' : 'pong' }
-          }))
+          await ctx.route(/\/api\/method\//, route => {
+            const url = route.request().url()
+            if (url.includes('get_logged_user')) return route.fulfill({ json: { message: 'preview-user@example.invalid' } })
+            if (url.includes('has_permission')) return route.fulfill({ json: { message: { has_permission: 0 } } })
+            if (url.includes('get_list')) return route.fulfill({ json: { message: [] } })
+            if (url.includes('get_count')) return route.fulfill({ json: { message: 0 } })
+            if (url.includes('query_report.run')) return route.fulfill({ json: { message: { columns: [], result: [] } } })
+            return route.fulfill({ json: { message: 'pong' } })
+          })
           await ctx.route('**/__frappe/app', route => route.fulfill({
             contentType: 'text/html', body: '<script>frappe.csrf_token = "preview_csrf_probe";</script>'
           }))
@@ -557,7 +568,7 @@ async function run() {
     await validationError.waitFor()
     for (const mode of ['light', 'dark']) {
       if (mode === 'dark') await page.getByRole('button', { name: 'حالت تاریک', exact: true }).click()
-      await page.locator(`html.${mode}`).waitFor({ state: 'attached' })
+      await waitForTheme(page, mode)
       for (const field of ['username', 'current-password']) {
         await checkContrast(report, `${mode} login ${field} placeholder`,
           page.locator(`input[autocomplete="${field}"]`), { placeholder: true })
@@ -734,7 +745,7 @@ async function run() {
     report.playgroundChecks.fluidLayout = []
     for (const mode of ['light', 'dark']) {
       if (mode === 'dark') await themeToggle.click()
-      await pg.locator(`html.${mode}`).waitFor({ state: 'attached' })
+      await waitForTheme(pg, mode)
       for (const { width, height } of VIEWPORTS) {
         await pg.setViewportSize({ width, height })
         const fits = await preview.evaluate(el => {
@@ -760,6 +771,7 @@ async function run() {
       await checkContrast(report, `${mode} Fluid Luxury action hover`, brandAction)
       if (mode === 'dark') await themeToggle.click()
     }
+    await waitForTheme(pg, 'light')
     await pg.setViewportSize({ width: 390, height: 844 })
     report.playgroundChecks.fluidMotion = []
     for (const [preference, expected] of [['no-preference', ['0.15s', '0.2s', '0.28s']], ['reduce', ['0s', '0s', '0s']]]) {
@@ -846,13 +858,13 @@ async function run() {
     await pg.locator('aside button', { hasText: 'کامپوننت‌های Nuxt UI' }).click()
     for (const mode of ['light', 'dark']) {
       if (mode === 'dark') await themeToggle.click()
-      await pg.locator(`html.${mode}`).waitFor({ state: 'attached' })
+      await waitForTheme(pg, mode)
       for (const label of ['پیش‌نویس', 'موفق / فعال', 'اطلاع‌رسانی', 'نیازمند بررسی', 'خطا / لغو']) {
         await checkContrast(report, `${mode} Playground badge ${label}`, pg.getByText(label, { exact: true }), { minFontSize: 12 })
       }
       if (mode === 'dark') await themeToggle.click()
     }
-    await pg.locator('html.light').waitFor({ state: 'attached' })
+    await waitForTheme(pg, 'light')
 
     // Navigate to Typography section to verify IMEI / ICCID RTL alignment
     await pg.locator('aside button', { hasText: 'تایپوگرافی Peyda' }).click()
@@ -979,6 +991,15 @@ async function run() {
     await page.route(url => url.pathname === '/api/method/frappe.client.has_permission', route =>
       route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ message: { has_permission: 1 } }) })
     )
+    await page.route(url => url.pathname === '/api/method/frappe.client.get_list', route =>
+      route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ message: [] }) })
+    )
+    await page.route(url => url.pathname === '/api/method/frappe.client.get_count', route =>
+      route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ message: 0 }) })
+    )
+    await page.route(url => url.pathname === '/api/method/frappe.desk.query_report.run', route =>
+      route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ message: { columns: [], result: [] } }) })
+    )
 
     await page.goto(`${BASE}/app`, { waitUntil: 'networkidle' })
     await page.evaluate(() => document.fonts.ready)
@@ -1032,7 +1053,7 @@ async function run() {
     for (const mode of ['light', 'dark']) {
       const modeToggle = page.getByTestId('shell-theme-toggle')
       if (mode === 'dark') await modeToggle.click()
-      await page.locator(`html.${mode}`).waitFor({ state: 'attached' })
+      await waitForTheme(page, mode)
       for (const [label, name] of [
         ['connection', 'متصل به ERPNext v15'],
         ['csrf', 'فعال (در حافظه فرار)']
@@ -1047,7 +1068,7 @@ async function run() {
         palette.getByRole('textbox'), { placeholder: true })
       for (const [label, suffix] of [
         ['active', 'وضعیت نشست کاربری و پوسته اصلی سامانه'],
-        ['inactive', 'مرجع زنده کامپوننت‌ها و توکن‌های بصری']
+        ['inactive', 'فهرست و پروندهٔ مشتریان']
       ]) {
         await checkContrast(report, `${mode} palette ${label} description`,
           palette.getByText(suffix, { exact: true }))
@@ -1059,7 +1080,7 @@ async function run() {
 
     // Mobile drawer Light & Dark
     await page.setViewportSize({ width: 390, height: 844 })
-    await page.waitForTimeout(150)
+    await waitForTheme(page, 'light')
     await page.getByTestId('shell-mobile-toggle').click()
     await page.waitForTimeout(300)
     report.appShellChecks.drawer.light = await page.evaluate(() => {
@@ -1078,7 +1099,7 @@ async function run() {
     await checkDrawerKeyboard('Light')
 
     await page.getByTestId('shell-theme-toggle').click()
-    await page.waitForTimeout(200)
+    await waitForTheme(page, 'dark')
     await page.getByTestId('shell-mobile-toggle').click()
     await page.waitForTimeout(300)
     report.appShellChecks.drawer.dark = await page.evaluate(() => {
@@ -1098,7 +1119,7 @@ async function run() {
     // Switch back to Light, verify desktop collapse, Dark, Ctrl+K, logout
     await page.getByTestId('shell-theme-toggle').click()
     await page.setViewportSize({ width: 1440, height: 900 })
-    await page.waitForTimeout(200)
+    await waitForTheme(page, 'light')
     await page.getByTestId('shell-collapse-btn').click()
     await page.waitForTimeout(200)
     report.appShellChecks.sidebar.collapsed = await page.evaluate(() => {
